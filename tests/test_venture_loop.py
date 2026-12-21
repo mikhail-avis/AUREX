@@ -89,3 +89,56 @@ class LoopTests(unittest.TestCase):
             self.assertEqual(Engineering(book).get(row["id"],request["id"])["state"],"queued")
             self.assertIsNone(book.recover())
             self.assertEqual(book.history(row["id"])[-1]["state"],"cancelled")
+
+    def test_typed_dispatch_and_durable_return(self):
+        from aurex.venture_loop import operational_step
+        from aurex.venture_selection import OWNER
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            registry=Registry(root/"hypotheses.sqlite")
+            book=Experiments(registry)
+            row=book.reserve(registry.add("Authorized discovery")["id"],OWNER,"Collect public leads")
+            receipt=dict(new_leads=0,observed_leads=0,classification="unverified_leads",actual_profit_cents=None)
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan",return_value=receipt) as scan:
+                result=operational_step(store,book)
+                self.assertEqual(result["status"],"research_returned")
+                self.assertEqual(result["experiment"]["state"],"completed")
+                scan.assert_called_once()
+            self.assertIsNone(book.recover())
+            self.assertEqual([e["state"] for e in book.history(row["id"])],["reserved","running","completed"])
+
+    def test_typed_uncertain_return_reconciles_without_replay(self):
+        from aurex.venture_loop import operational_step
+        from aurex.venture_selection import OWNER
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            registry=Registry(root/"hypotheses.sqlite")
+            book=Experiments(registry)
+            row=book.reserve(registry.add("Interrupted discovery")["id"],OWNER,"Collect public leads")
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan",side_effect=RuntimeError("interrupted")) as scan:
+                first=operational_step(store,book)
+                self.assertEqual(first["experiment"]["state"],"quarantined")
+                second=operational_step(store,book)
+                self.assertEqual(second["status"],"reconciled")
+                self.assertEqual(second["experiment"]["state"],"failed")
+                scan.assert_called_once()
+            self.assertIsNone(book.recover())
+            self.assertEqual(book.history(row["id"])[-1]["outcome"],"reconciled")
+
+    def test_unreturned_attempt_remains_held(self):
+        from aurex.venture_loop import operational_step
+        from aurex.venture_selection import OWNER
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            registry=Registry(root/"hypotheses.sqlite")
+            book=Experiments(registry)
+            row=book.reserve(registry.add("Unreturned discovery")["id"],OWNER,"Collect public leads")
+            book._start(row["id"],OWNER,1)
+            book.cancel(row["id"],OWNER)
+            with patch("aurex.core.scan") as scan:
+                self.assertEqual(operational_step(store,book)["status"],"held")
+                scan.assert_not_called()
+            self.assertEqual(book.recover()["state"],"quarantined")
