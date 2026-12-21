@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-from . import capabilities as caps, core
+from . import build_identity, capabilities as caps, core
 from .engineering import _encode, _sha
 
 ROLES = {"scoped": "Architect", "built": "Engineer",
@@ -39,12 +39,12 @@ def _source(item):
 def statement(item, stage, artifact):
     """Canonical independent attestation. Constructing a message never admits it."""
     spec = _spec(item)
-    return dict(schema="AUREX/engineering-stage/v1", stage=stage, producer=ROLES[stage],
+    return dict(schema="AUREX/engineering-stage/v2", stage=stage, producer=ROLES[stage],
                 request=_sha(_encode({k: item[k] for k in FIELDS})),
                 cycle=item["cycles"] + int(stage == "scoped"),
                 prior=item["proof"] or item["evidence"], version=spec.version,
                 source=_sha(_encode(_source(item))), candidate=dict(spec.sources)[TARGET],
-                artifact=artifact)
+                toolchain=_sha(_encode(build_identity.toolchain())), artifact=artifact)
 
 
 def _verify(message, signature):
@@ -118,9 +118,12 @@ def admit(item, stage, proof, evidence, candidate):
         prior = records.get(item["state"])
         if prior:
             require(prior["digest"] == item["proof"] and prior["signer"] == signer
+                    and prior.get("toolchain") == message["toolchain"]
                     and prior["source"] == message["source"])
         else:
             require(stage == "measured" and item.get("native_build") == item["proof"]
+                    and item["candidate"].get("inputs") == build_identity.inputs(
+                        spec, item["investigation"]["observed"])
                     and item["candidate"]["after"] == message["candidate"]
                     and _sha(_encode(item["candidate"])) == item["proof"]
                     and _sha(_encode(item["investigation"]["observed"])) == message["source"])
@@ -128,7 +131,7 @@ def admit(item, stage, proof, evidence, candidate):
     expected = (item["investigation"]["observed"] if item.get("native_build")
                 else dict(spec.sources))
     require(message["source"] == _sha(_encode(expected)) and _source(item) == expected)
-    item["attestations"][stage] = dict(digest=proof, source=message["source"],
+    item["attestations"][stage] = dict(digest=proof, source=message["source"], toolchain=message["toolchain"],
                                       signer=signer, envelope=envelope, prior=message["prior"])
     require(int(time.time()) < item["deadline"])
 

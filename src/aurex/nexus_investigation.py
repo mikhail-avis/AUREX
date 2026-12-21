@@ -3,7 +3,7 @@ import time
 import hashlib
 from pathlib import Path
 
-from . import capabilities, core
+from . import build_identity, capabilities, core
 from .engineering import Engineering, _encode, _sha
 from .venture_selection import OWNER, RESEARCH_CRITERION
 
@@ -20,7 +20,8 @@ def observe():
     mismatches = [name for name, expected in spec.sources if observed[name] != expected]
     if not mismatches:
         return None
-    return dict(trigger="source_drift", severity="critical", version=spec.version,
+    inputs = build_identity.inputs(spec, observed)
+    return dict(inputs=inputs, trigger="source_drift", severity="critical", version=spec.version,
                 expected=dict(spec.sources), observed=observed, mismatches=mismatches,
                 owner="nexus", permissions=["inspect", "offline_exact_restore"], budget_aud=0,
                 objective="Restore reviewed scanner bytes in an isolated candidate.",
@@ -122,7 +123,10 @@ def _materialize(book, eid, rid, *, build):
             raise core.Denied("Cannot reproduce registered source")
         # Compile only exact registered bytes. Never import or run a candidate.
         compile(data, name, "exec", dont_inherit=True)
-        receipt = dict(recipe="research-lf-v1", source=name, before=before, after=after,
+        if observe() != report:
+            raise core.Denied("Source or build environment changed during reconstruction")
+        receipt = dict(recipe=build_identity.RECIPE, inputs=report["inputs"],
+                       source=name, before=before, after=after,
                        size=len(data), scoped=item["receipts"]["scoped"],
                        rollback="Discard isolated bytes. Original source is unchanged.")
         proof = _sha(_encode(receipt))

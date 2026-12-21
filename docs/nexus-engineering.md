@@ -66,3 +66,9 @@ The internal observation and exact restoration recipe still compute their own sc
 Tests use ephemeral keys and simulated signed outcomes, temporary adapter bytes, concurrent duplicate delivery and journal reopen. No machine-backed publication, independent test execution against a deployed candidate or live specialist review was established. The machine trust location was absent. The signed summary contract cannot by itself establish exact gateway manifest correspondence or independent reviewer work. P1.2 through P1.4 cover reproducible builds, test receipt reconciliation and review provenance.
 
 Rollback must preserve the append-only journal and hold affected work. Revert the reviewed change only with positive transitions disabled until a compatible gate is restored. Never use an older reader to award new credit.
+
+## P1.2 build identity
+
+Parent 1d2d30a. RED d4dec6a0339c80a889ac8677bcaf0246e7125774981bb550ae11bf163b7e325a failed three new tests. GREEN c902744f14db61bee2146c18babb77beef55e0a7c8aebf1ee8b7490ff67bdd4f passed 262/262 on Windows, exit 0, no skips. Two isolated Python workers used one temporary ledger. The first built the registered research adapter restoration and exited. The second reproduced the exact receipt and bytes without changing the original. Recipe changes, missing modules, substituted interpreter and changed version were refused.
+
+Stage v2 binds the recipe code, adapter identities, fixed Python launcher and venv configuration, runtime version, platform and optimisation settings. Installed libraries and the host remain trusted. Recheck inputs across scope, build and replay. Older signed stages remain readable without automatic new credit. The scanner restoration alone was qualified. No code deployment, machine provisioning or live signer. Keep holds on incompatible receipts and preserve the ledger on rollback.

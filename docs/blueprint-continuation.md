@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**Next work is P1.2.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**Next work is P1.3.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -25,7 +25,7 @@ Retain the hypothesis registry, deterministic assessment, 2,100-second discovery
 
 P1.1 Bind transitions to evidence. P1.2 Reproduce candidate identities. P1.3 Verify exact candidate test receipts. P1.4 Check independent review. P1.5 Exercise rejection and rollback. P1.6 Preserve historical readability throughout.
 
-P1.1 rejects unsupported positive transitions. P1.2 should reproduce candidate identity from a fixed input snapshot and approved recipe. Start with tests/test_nexus_investigation.py and tests/test_stage_evidence.py. Compare two isolated builds across a real process restart. Refuse changed source, recipe, environment, missing inputs or a substituted output. Bind the complete build inputs and artifacts before P1.3 reconciles the exact approved test manifest. Preserve capabilities.py deployment verification and experiments.py schema checks. Any protected change requires separate approval.
+P1.1 rejects unsupported positive transitions. P1.2 passed 262 Windows tests including separate build and replay workers. P1.3 must reconstruct the gateway snapshot for the candidate, bind the exact one-use fixed test result to it, and refuse unrelated, incomplete or failed receipts. See [build identity](nexus-engineering.md#p12-build-identity). Preserve capabilities.py deployment verification and experiments.py schema checks. Any protected change requires separate approval.
 
 Exit when unsupported transitions fail closed, earlier evidence remains readable and the approved Windows suite passes. On failure retain the hold and revert only the reviewed change.
 
