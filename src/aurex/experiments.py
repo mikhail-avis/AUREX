@@ -195,7 +195,7 @@ class Experiments:
             if row["state"] == "running":
                 return self._change(db, row, "quarantined", int(time.time()),
                                     "cancel_requested", row["source"])
-            elif row["state"] not in ("reserved", "cooldown"):
+            elif row["state"] not in ("reserved", "cooldown", "engineering"):
                 raise Denied("Cannot cancel")
             return self._change(db, row, state, int(time.time()))
 
@@ -209,7 +209,7 @@ class Experiments:
                 raise Denied("Clock moved backwards")
             if row["state"] == "quarantined" or now < row["deadline"]:
                 return _view(row)
-            state = "expired" if row["state"] in ("reserved", "cooldown") else "quarantined"
+            state = "expired" if row["state"] in ("reserved", "cooldown", "engineering") else "quarantined"
             if state == "quarantined":
                 return self._change(db, row, state, now, "deadline", row["source"])
             return self._change(db, row, state, now)

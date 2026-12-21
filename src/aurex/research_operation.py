@@ -49,6 +49,14 @@ def execute(book, op):
             or current["attempt"]+1 != op.attempt
             or current["deadline"]-int(time.time()) < MIN_REMAINING):
         raise core.Denied("Research reservation unavailable")
+    if not callable(getattr(core, "scan", None)) or not callable(getattr(core, "fetch_leads", None)):
+        from .engineering import Engineering
+        Engineering(book).submit(
+            op.experiment, op.worker, capability=PERMISSION, operation="scan",
+            requirements="Restore the existing bounded read-only public issue scanner.",
+            criteria="Offline scanner and permission regressions pass and deployed adapter is healthy.",
+            evidence=_receipt(op, "missing", PERMISSION, None))
+        raise core.Denied("Missing scanner. Nexus engineering review required")
     store = core.Store(book.path.with_name("opportunities.sqlite"))
     wait = store.status()["next_at"] - int(time.time())
     if wait > 0:

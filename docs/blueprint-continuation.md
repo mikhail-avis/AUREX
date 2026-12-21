@@ -57,3 +57,6 @@ Parent 450157c15a84c4c4cdfd4d91338063d1a9502ee0. Read-only accounting.report req
 tests/test_accounting.py SHA256 c652c1c887ba104c1de4972f8dc2e007d962ecec2720cd9a1b70513b73328b36
 src/aurex/accounting.py SHA256 f25517d5339775454a28d77962d2d226cf70b324e0b05c135a9cbe36cec1c9f5
 Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest 106f091cdd6f97d8242fe7bd090f7a97c953ff83e5e9d60359f36e235edc87f6.
+
+## Nexus requests
+[Engineering record](nexus-engineering.md) covers the durable queue, suspension, recovery and test evidence. Windows 178/178 passed on 13ab74c582a5406c68104bafd368db2feaa5fe9f418b3d3aa04ab6bf5e4e147a. Next qualify the capability registry and independent deployment verifier. Live resumption remains blocked.
