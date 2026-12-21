@@ -75,3 +75,42 @@ class InvestigationTests(TestCase):
         with patch.object(capabilities, "_publication", return_value=None), patch.object(core.httpx, "Client") as client:
             self.assertEqual(self.step()["status"], "held")
             client.assert_not_called()
+
+    def fixture(self, suffix=b""):
+        root = self.store.path.parent / "isolated"
+        root.mkdir()
+        for name, _ in capabilities._SCAN.sources:
+            pristine = Path(capabilities.__file__).with_name(name).read_bytes()
+            if name == "research_operation.py":
+                expected = pristine
+                pristine = pristine.replace(b"\n", b"\r\n") + suffix
+            (root / name).write_bytes(pristine)
+        module = patch.object(capabilities, "__file__", str(root / "capabilities.py"))
+        module.start()
+        self.addCleanup(module.stop)
+        return root / "research_operation.py", expected
+
+    def test_reversible_offline_candidate_after_restart(self):
+        path, expected = self.fixture()
+        original = path.read_bytes()
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        item = Engineering(self.book).pending(self.eid)[0]
+        self.assertEqual(item["state"], "built")
+        from aurex.nexus_investigation import candidate
+        reopened = Experiments(self.registry)
+        self.assertEqual(candidate(reopened, self.eid, item["id"]), expected)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        self.assertEqual(len(self.book.history(self.eid)), 4)
+        path.write_bytes(original + b"# subsequent change")
+        with self.assertRaises(core.Denied):
+            candidate(reopened, self.eid, item["id"])
+
+    def test_unknown_edit_never_builds(self):
+        path, _ = self.fixture(b"# unrelated edit")
+        initial = path.read_bytes()
+        for _ in range(3):
+            self.assertEqual(self.step()["status"], "engineering_hold")
+        self.assertEqual(Engineering(self.book).pending(self.eid)[0]["state"], "scoped")
+        self.assertEqual(path.read_bytes(), initial)

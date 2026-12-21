@@ -1,5 +1,7 @@
 """Deterministic scanner integrity investigations. No source write or signing authority."""
 import time
+import hashlib
+from pathlib import Path
 
 from . import capabilities, core
 from .engineering import Engineering, _encode, _sha
@@ -20,7 +22,7 @@ def observe():
         return None
     return dict(trigger="source_drift", severity="critical", version=spec.version,
                 expected=dict(spec.sources), observed=observed, mismatches=mismatches,
-                owner="nexus", permissions=["inspect"], budget_aud=0,
+                owner="nexus", permissions=["inspect", "offline_exact_restore"], budget_aud=0,
                 objective="Restore reviewed scanner bytes in an isolated candidate.",
                 constraints="Never refresh a digest to bless unexpected bytes.",
                 acceptance="Verify source identity, exclusion, cooldown and offline dispatch.",
@@ -72,8 +74,65 @@ def progress(book, eid):
     for item in queue.pending(eid):
         if item["state"] == "queued":
             scope_drift(queue, item)
+        elif item["state"] == "scoped" and item.get("investigation"):
+            _materialize(book, eid, item["id"], build=True)
         elif item["state"] == "verified":
             proof = capabilities.deployment(item)
             if proof:
                 queue.advance(eid, item["id"], "resolved", proof)
     return queue.resume(eid, OWNER)
+
+
+def candidate(book, eid, rid):
+    """Reconstruct the isolated bytes only while an exact built hold is current."""
+    return _materialize(book, eid, rid, build=False)
+
+
+def _materialize(book, eid, rid, *, build):
+    queue = Engineering(book)
+    name = "research_operation.py"
+    with book._db() as db:
+        row, items = queue._load(db, eid)
+        now = int(time.time())
+        item = queue._ready(row, items, rid, now)
+        report = item.get("investigation")
+        if (row["owner"] != OWNER or row["criterion"] != RESEARCH_CRITERION
+                or item["capability"] != "research.github_bounties" or item["operation"] != "scan"
+                or item["state"] != ("scoped" if build else "built")
+                or item["cycles"] != 1 or not report or report != observe()
+                or report["mismatches"] != [name]
+                or item["evidence"] != _sha(_encode(report))
+                or item["receipts"]["scoped"] != _sha(_encode(
+                    [rid, item["attempt"], item["deadline"], report]))):
+            raise core.Denied("No current exact restoration scope")
+        queue._dependencies(item, items, now)
+        path = Path(capabilities.__file__).with_name(name)
+        core.check_state_path(path)
+        try:
+            with path.open("rb") as source:
+                raw = source.read(12001)
+        except OSError:
+            raise core.Denied("Source unavailable") from None
+        before = hashlib.sha256(raw).hexdigest()
+        if len(raw) > 12000 or before != report["observed"][name]:
+            raise core.Denied("Changed repair input")
+        data = raw.replace(b"\r\n", b"\n")
+        after = hashlib.sha256(data).hexdigest()
+        if after != report["expected"][name] or data == raw:
+            raise core.Denied("Cannot reproduce registered source")
+        # Compile only exact registered bytes. Never import or run a candidate.
+        compile(data, name, "exec", dont_inherit=True)
+        receipt = dict(recipe="research-lf-v1", source=name, before=before, after=after,
+                       size=len(data), scoped=item["receipts"]["scoped"],
+                       rollback="Discard isolated bytes. Original source is unchanged.")
+        proof = _sha(_encode(receipt))
+        now = int(time.time())
+        queue._ready(row, items, rid, now)
+        if build:
+            item["receipts"]["built"] = proof
+            item.update(state="built", proof=proof, updated=now, candidate=receipt)
+            queue._save(db, row, item, now)
+        elif (item.get("candidate") != receipt or item["proof"] != proof
+              or item["receipts"].get("built") != proof):
+            raise core.Denied("Candidate receipt mismatch")
+        return data
