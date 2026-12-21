@@ -55,7 +55,7 @@ class LoopTests(unittest.TestCase):
                 self.assertEqual(operational_step(store,book)["status"],"recovery_required")
                 scan.assert_not_called()
 
-    def test_missing_reward_capability_escalates_once(self):
+    def test_reward_advisory_does_not_block_discovery(self):
         from aurex.venture_loop import operational_step
         from aurex.venture_selection import OWNER, CRITERION
         from aurex.engineering import Engineering
@@ -65,7 +65,24 @@ class LoopTests(unittest.TestCase):
             registry=Registry(root/"hypotheses.sqlite")
             book=Experiments(registry)
             row=book.reserve(registry.add("Reward research")["id"],OWNER,CRITERION)
-            first=operational_step(store,book)
-            self.assertEqual(first["status"],"engineering_requested")
-            self.assertEqual(operational_step(store,book)["status"],"engineering_hold")
-            self.assertEqual(len(Engineering(book).pending(row["id"])),1)
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan",return_value={"observed_leads":0}) as scan:
+                self.assertEqual(operational_step(store,book)["status"],"discovered")
+                scan.assert_called_once_with(store)
+            self.assertEqual(Engineering(book).pending(row["id"]),[])
+            self.assertEqual(book.recover()["id"],row["id"])
+
+    def test_legacy_reward_hold_does_not_block_discovery(self):
+        from aurex.venture_loop import operational_step
+        from aurex.venture_selection import OWNER, CRITERION
+        from aurex.engineering import Engineering
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            registry=Registry(root/"hypotheses.sqlite")
+            book=Experiments(registry)
+            row=book.reserve(registry.add("Reward research")["id"],OWNER,CRITERION)
+            request=Engineering(book).submit(row["id"],OWNER,capability="research.github_reward",operation="verify",requirements="Reward review",criteria="Review",evidence="a"*64)
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan",return_value={"observed_leads":0}) as scan:
+                self.assertEqual(operational_step(store,book)["status"],"discovered")
+                scan.assert_called_once_with(store)
+            self.assertEqual(Engineering(book).get(row["id"],request["id"])["state"],"queued")

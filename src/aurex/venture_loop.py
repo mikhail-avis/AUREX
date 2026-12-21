@@ -21,7 +21,6 @@ def operational_step(store, book):
     from . import core, capabilities
     from .engineering import Engineering
     from .venture_selection import OWNER
-    import hashlib
     if type(store) is not core.Store or store.path.absolute()!=book.path.with_name("opportunities.sqlite"):
         raise core.Denied("Mismatched state roots")
     def result(status, **details):
@@ -31,21 +30,18 @@ def operational_step(store, book):
         if current["owner"]!=OWNER:
             return result("held",experiment=current)
         if current["state"]=="engineering":
-            try:
-                resumed=Engineering(book).resume(current["id"],OWNER)
-            except core.Denied:
-                return result("engineering_hold",experiment=current)
-            return result("resumed",experiment=resumed)
-        if current["state"]=="reserved":
-            # The general scanner cannot verify a particular reward. Request the
-            # missing capability, without registering or granting it.
-            request=Engineering(book).submit(current["id"],OWNER,
-                capability="research.github_reward",operation="verify",
-                requirements="Implement bounded independent public reward and eligibility verification for the selected issue.",
-                criteria="Verify source provenance, eligibility and reward consistency; require revision-bound authorization before dispatch.",
-                evidence=hashlib.sha256(current["criterion"].encode()).hexdigest())
-            return result("engineering_requested",request=request)
-        return result("held",experiment=current)
+            with book._db() as db:
+                _, items=Engineering._load(db,current["id"])
+            advisory_only=bool(items) and all(i["capability"]=="research.github_reward" and i["operation"]=="verify" for i in items.values())
+            if not advisory_only:
+                try:
+                    resumed=Engineering(book).resume(current["id"],OWNER)
+                except core.Denied:
+                    return result("engineering_hold",experiment=current)
+                return result("resumed",experiment=resumed)
+        elif current["state"]!="reserved":
+            return result("held",experiment=current)
+        # Advisory reservations do not authorize research or block unrelated discovery.
     if not capabilities.healthy(capabilities.lookup("research.github_bounties","scan","1.0.1")):
         return result("capability_hold")
     if store.status()["last_status"]=="started":
@@ -57,6 +53,8 @@ def operational_step(store, book):
             return result("deferred")
         except core.SourceError:
             return result("source_error")
+    if current:
+        return result("advisory_wait",experiment=current)
     return result("selection",selection=submit_next(store,book))
 
 

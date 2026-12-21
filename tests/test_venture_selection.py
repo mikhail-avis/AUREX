@@ -49,3 +49,11 @@ class VentureSelectionTests(unittest.TestCase):
             self.assertEqual(second["status"],"active")
             self.assertEqual(first["experiment"]["id"],second["experiment"]["id"])
             self.assertFalse(second["execution_started"])
+
+    def test_unknown_reward_is_selectable(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            book=Experiments(Registry(root/"hypotheses.sqlite"))
+            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":3,"number":3,"state":"open","html_url":"https://github.com/example/project/issues/3","title":"Help wanted","labels":[{"name":"bounty"}]}]}),int(time.time()))
+            self.assertEqual(submit_next(store,book)["status"],"reserved")

@@ -18,9 +18,8 @@ def submit_next(store, book):
     if current:
         return result("active",current)
     rows=assess_store(store)["assessments"]
-    # Advertised rewards prioritize research only; unknown rewards remain in discovery.
-    rows=sorted((r for r in rows if r["advertised_aud_cents"] is not None),
-                key=lambda r:(-r["advertised_aud_cents"],r["provider_id"]))
+    # Advertised rewards are advisory; unknown rewards remain selectable.
+    rows=sorted(rows,key=lambda r:(-(r["advertised_aud_cents"] or 0),r["provider_id"]))
     for row in rows:
         candidate=book.registry.add("GitHub reward research "+str(row["provider_id"]),
             method="Verify public issue "+row["url"],origin="research")
