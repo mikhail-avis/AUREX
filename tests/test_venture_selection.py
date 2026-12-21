@@ -27,3 +27,25 @@ class VentureSelectionTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)
             self.assertEqual(submit_next(Store(root/"opportunities.sqlite"),Experiments(Registry(root/"hypotheses.sqlite")))["status"],"no_candidate")
+
+    def test_cli_cycle(self):
+        import io
+        import json
+        from contextlib import redirect_stdout
+        from aurex.__main__ import main
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":2,"number":2,"state":"open","html_url":"https://github.com/example/project/issues/2","title":"AUD 200","labels":[{"name":"bounty"}]}]}),int(time.time()))
+            def invoke():
+                output=io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(main(["venture-cycle"],state_root=root),0)
+                return json.loads(output.getvalue())
+            first=invoke()
+            self.assertEqual(first["status"],"reserved")
+            self.assertFalse(first["execution_started"])
+            second=invoke()
+            self.assertEqual(second["status"],"active")
+            self.assertEqual(first["experiment"]["id"],second["experiment"]["id"])
+            self.assertFalse(second["execution_started"])

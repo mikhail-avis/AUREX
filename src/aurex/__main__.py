@@ -17,7 +17,7 @@ def _emit(value, code=0):
 
 def main(argv=None, *, state_root=None, transport=None):
     p=argparse.ArgumentParser(description="AUREX read-only development candidate")
-    p.add_argument("operation",choices=("status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next"))
+    p.add_argument("operation",choices=("status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next","venture-cycle"))
     p.add_argument("--hypothesis")
     p.add_argument("--method")
     p.add_argument("--upfront-cents",type=int)
@@ -46,6 +46,13 @@ def main(argv=None, *, state_root=None, transport=None):
                               "actual_profit_cents":None})
             except (ValueError,RecursionError):
                 return _emit({"status":"blocked","reason":"Invalid hypothesis or estimates"},2)
+        if args.operation=="venture-cycle":
+            from .experiments import Experiments
+            from .venture_selection import submit_next
+            try:
+                return _emit(submit_next(Store(state),Experiments(Registry(root/"hypotheses.sqlite"))))
+            except ValueError:
+                return _emit({"status":"blocked","reason":"Invalid Venture evidence"},2)
         check_state_path(cp)
         if args.operation=="checkpoint":
             if not cp.exists():
