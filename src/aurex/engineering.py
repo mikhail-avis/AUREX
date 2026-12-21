@@ -15,13 +15,8 @@ TERMINAL = ("resolved", "rejected", "revoked")
 
 
 def _deployment(request):
-    """Trusted release and health lookup. No deployment verifier installed yet.
-
-    Only a separately qualified adapter may attest the deployed capability,
-    matched criteria, build, independent verification and current health.
-    Caller-supplied hashes, stage labels and model output cannot attest them.
-    """
-    return None
+    from .capabilities import deployment
+    return deployment(request)
 
 
 def _token(value, pattern):
@@ -209,9 +204,18 @@ class Engineering:
                     raise core.Denied("Deployment not independently verified")
             if stage == "scoped":
                 item["receipts"] = {}
+            if stage == "verified":
+                item["verified_at"] = now
             item["receipts"][stage] = proof
             item.update(state=stage, proof=proof, updated=now)
             return self._save(db, row, item, now)
+
+    @classmethod
+    def require_current(cls, db, eid):
+        """Recheck all past deployment holds on the same transaction as dispatch."""
+        row, items = cls._load(db, eid)
+        if any(not _healthy(item) for item in items.values()):
+            raise core.Denied("Deployment changed after resumption")
 
     def resume(self, eid, owner):
         """Return to the same reservation only. No dispatch, deadline or budget reset."""

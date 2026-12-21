@@ -150,6 +150,13 @@ class Experiments:
                 raise Denied("Attempt unavailable")
             if research_attempt is not None and research_attempt != row["attempt"]+1:
                 raise Denied("Stale research admission")
+            if db.execute("SELECT 1 FROM events WHERE experiment=? AND state='engineering' LIMIT 1",
+                          (eid,)).fetchone():
+                from .engineering import Engineering
+                Engineering.require_current(db, eid)
+                now = int(time.time())
+                if now >= row["deadline"]:
+                    raise Denied("Experiment expired during verification")
             source = "research.github_bounties" if research_attempt is not None else None
             return self._change(db, row, "running", now, source=source)
 
