@@ -58,5 +58,5 @@ tests/test_accounting.py SHA256 c652c1c887ba104c1de4972f8dc2e007d962ecec2720cd9a
 src/aurex/accounting.py SHA256 f25517d5339775454a28d77962d2d226cf70b324e0b05c135a9cbe36cec1c9f5
 Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest 106f091cdd6f97d8242fe7bd090f7a97c953ff83e5e9d60359f36e235edc87f6.
 
-## Nexus
-[Requests](nexus-engineering.md) passed 178/178. [Capability registry and deployment checks](capabilities.md) passed 190/190 offline, manifest 6d942a41959d53f3bb006b864aa88de7b75881a0394f441866240fbd83a6f35d. Live trust enrollment remains gated. Next qualify isolated authenticated browser fixtures without real credentials.
+## Latest checkpoints
+[Nexus](nexus-engineering.md) 178/178. [Registry](capabilities.md) 190/190, live trust gated. [Synthetic web sessions](browser-fixture.md) 201/201, manifest b9b5f131d602a7376b2d65c970261760b3ad7534e3955bf949d2af16e4765d19. Next qualify isolated headless browser lifecycle without real credentials. No live access.
