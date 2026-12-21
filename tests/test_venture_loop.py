@@ -69,7 +69,8 @@ class LoopTests(unittest.TestCase):
                 self.assertEqual(operational_step(store,book)["status"],"discovered")
                 scan.assert_called_once_with(store)
             self.assertEqual(Engineering(book).pending(row["id"]),[])
-            self.assertEqual(book.recover()["id"],row["id"])
+            self.assertIsNone(book.recover())
+            self.assertEqual(book.history(row["id"])[-1]["outcome"],"reward_advisory_retired")
 
     def test_legacy_reward_hold_does_not_block_discovery(self):
         from aurex.venture_loop import operational_step
@@ -86,3 +87,5 @@ class LoopTests(unittest.TestCase):
                 self.assertEqual(operational_step(store,book)["status"],"discovered")
                 scan.assert_called_once_with(store)
             self.assertEqual(Engineering(book).get(row["id"],request["id"])["state"],"queued")
+            self.assertIsNone(book.recover())
+            self.assertEqual(book.history(row["id"])[-1]["state"],"cancelled")

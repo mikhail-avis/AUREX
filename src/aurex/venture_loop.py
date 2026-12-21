@@ -20,32 +20,58 @@ def operational_step(store, book):
     """One authorized discovery or durable engineering transition, never commerce."""
     from . import core, capabilities
     from .engineering import Engineering
-    from .venture_selection import OWNER
+    from .venture_selection import OWNER, CRITERION
+    from .experiments import END
+    from .research_operation import Research, reconcile
     if type(store) is not core.Store or store.path.absolute()!=book.path.with_name("opportunities.sqlite"):
         raise core.Denied("Mismatched state roots")
     def result(status, **details):
         return dict(status=status, actual_profit_cents=None, commercial_execution_enabled=False, **details)
     current=book.recover()
+    if current and current["state"] in END:
+        current=None
     if current:
         if current["owner"]!=OWNER:
             return result("held",experiment=current)
-        if current["state"]=="engineering":
-            with book._db() as db:
-                _, items=Engineering._load(db,current["id"])
-            advisory_only=bool(items) and all(i["capability"]=="research.github_reward" and i["operation"]=="verify" for i in items.values())
-            if not advisory_only:
-                try:
-                    resumed=Engineering(book).resume(current["id"],OWNER)
-                except core.Denied:
-                    return result("engineering_hold",experiment=current)
-                return result("resumed",experiment=resumed)
-        elif current["state"]!="reserved":
+        # Recheck and retire only never-started reward-only work atomically.
+        with book._db() as db:
+            row, items=Engineering._load(db,current["id"])
+            if row["owner"]!=OWNER or row["state"]!=current["state"] or row["attempt"]!=current["attempt"]:
+                return result("held",experiment=current)
+            advisory=(row["criterion"]==CRITERION and row["attempt"]==0
+                and row["state"] in ("reserved","engineering")
+                and (row["state"]=="reserved" and not items or bool(items)
+                     and all(i["capability"]=="research.github_reward" and i["operation"]=="verify" for i in items.values())))
+            if advisory:
+                book._change(db,row,"cancelled",int(time.time()),"reward_advisory_retired")
+        if advisory:
+            current=None
+        elif current["state"]=="engineering":
+            try:
+                resumed=Engineering(book).resume(current["id"],OWNER)
+            except core.Denied:
+                return result("engineering_hold",experiment=current)
+            return result("resumed",experiment=resumed)
+        elif current["state"]=="quarantined" and current["digest"]:
+            try:
+                recovered=reconcile(book,Research(current["id"],OWNER,current["attempt"]),current["digest"])
+            except (core.Denied,ValueError):
+                return result("held",experiment=current)
+            return result("reconciled",experiment=recovered)
+        elif current["state"] not in ("reserved","cooldown"):
             return result("held",experiment=current)
-        # Advisory reservations do not authorize research or block unrelated discovery.
     if not capabilities.healthy(capabilities.lookup("research.github_bounties","scan","1.0.1")):
         return result("capability_hold")
     if store.status()["last_status"]=="started":
         return result("recovery_required")
+    if current and store.status()["next_at"]<=int(time.time()):
+        from .research_operation import execute
+        try:
+            return result("research_returned",experiment=execute(book,Research(current["id"],OWNER,current["attempt"]+1)))
+        except core.Deferred:
+            return result("deferred")
+        except core.Denied:
+            return result("held",experiment=current)
     if store.status()["next_at"]<=int(time.time()):
         try:
             return result("discovered",discovery=core.scan(store))
