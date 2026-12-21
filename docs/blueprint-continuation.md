@@ -1,7 +1,7 @@
 # AUREX — Active blueprint continuation
 2026-12-21. Owner approved architecture update and continued development.
 Authority: docs/blueprint.md plus accepted ADRs 0004–0007. Historical source checkpoints are not replaced. 
-Baseline: 117 fixed Windows regression passes, manifest 9f8cef01ed380348a691770111ba521036c11bbe94f8438c72e2d1b857b22abc; native live review passed as owner reported (docs/native-live-review-acceptance.md). Gateway V3 verified exclusive ChatGPT generation and preserved baseline. Unfinished test_controller.py from previous design is to be revised; no regression pass claimed for intermediate manifest. Git commit and local branch identity not independently available via source-only interface.
+Baseline: 117 fixed Windows regression passes, manifest 9f8cef01ed380348a691770111ba521036c11bbe94f8438c72e2d1b857b22abc; native live review passed as owner reported (docs/native-live-review-acceptance.md). Gateway V3 verified exclusive ChatGPT generation and preserved baseline. Git commit and local branch identity not independently available via source-only interface.
 
 ## Architecture
 Venture: Sentinel -> Valuer -> Controller -> Executor, no forced model participation; unknown returns permitted. Nexus: Architect, Engineer, Optimiser, Verifier; durable engineering requests and continuous measurement-driven improvement of all non-protected components. Single primary experiment, alternatives and learning retained. Existing scanner provides possible opportunities; registry accepts speculative hypotheses without provider evidence. Permission and feasibility are distinct from commercial attractiveness.
@@ -59,4 +59,6 @@ src/aurex/accounting.py SHA256 f25517d5339775454a28d77962d2d226cf70b324e0b05c135
 Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest 106f091cdd6f97d8242fe7bd090f7a97c953ff83e5e9d60359f36e235edc87f6.
 
 ## Latest checkpoints
-[Nexus](nexus-engineering.md) 178/178. [Registry](capabilities.md) 190/190, live trust gated. [Synthetic web sessions](browser-fixture.md) 201/201, manifest b9b5f131d602a7376b2d65c970261760b3ad7534e3955bf949d2af16e4765d19. Next qualify isolated headless browser lifecycle without real credentials. No live access.
+[Nexus](nexus-engineering.md) 178/178. [Registry](capabilities.md) 190/190, live trust gated. [Synthetic web sessions](browser-fixture.md) 201/201, manifest b9b5f131d602a7376b2d65c970261760b3ad7534e3955bf949d2af16e4765d19. No live access.
+Scanner 1.0.3 Windows 239/239. Native exit, offline resume. Next Nexus.
+7ca2b2216d9120f0f9f0b6fd2b2e1f1ab0777a04253cf194015826655397f18e

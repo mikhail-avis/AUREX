@@ -137,7 +137,7 @@ class Store:
         with self.db() as c:
             c.execute('BEGIN IMMEDIATE')
             state=c.execute('SELECT last_status FROM scan_state WHERE id=1').fetchone()[0]
-            if state.startswith('started'):
+            if state not in ('never_run','completed','interrupted','source_error','rate_limited'):
                 if not abandoned(state):
                     raise Denied('Scanner owner active or uncertain')
                 c.execute("UPDATE scan_state SET last_status='interrupted' WHERE id=1")
@@ -153,10 +153,10 @@ class Store:
             c.execute("UPDATE scan_state SET next_at=?,last_status=? WHERE id=1",(now+INTERVAL,token))
         return token
     def _fence(self,c,token):
-        from .scanner_owner import identity
+        from .scanner_owner import identity, parse
         import os
         state=c.execute('SELECT last_status FROM scan_state WHERE id=1').fetchone()[0]
-        if not isinstance(token,str) or token!=state or not token.startswith(f"started:{os.getpid()}:") or token.split(":",3)[-1]!=identity(os.getpid()):
+        if token!=state or parse(token)!=(os.getpid(),identity(os.getpid())):
             raise Denied('Stale or foreign scanner claim')
     def failed(self,now,seconds,status,*,token=None):
         with self.db() as c:

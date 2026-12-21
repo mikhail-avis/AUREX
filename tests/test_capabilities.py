@@ -46,7 +46,7 @@ class CapabilityTests(unittest.TestCase):
         return self.queue.advance(self.eid, self.rid, "resolved", self.proof)
 
     def test_registry_is_exact_immutable_and_versioned(self):
-        spec = caps.lookup(self.name, "scan", "1.0.2")
+        spec = caps.lookup(self.name, "scan", "1.0.3")
         self.assertEqual(spec.permission, self.name)
         self.assertEqual(spec.max_bytes, core.MAX_BYTES)
         self.assertEqual(spec.cooldown, core.INTERVAL)
