@@ -130,7 +130,7 @@ def _materialize(book, eid, rid, *, build):
         queue._ready(row, items, rid, now)
         if build:
             item["receipts"]["built"] = proof
-            item.update(state="built", proof=proof, updated=now, candidate=receipt)
+            item.update(state="built", proof=proof, updated=now, candidate=receipt, native_build=proof)
             queue._save(db, row, item, now)
         elif (item.get("candidate") != receipt or item["proof"] != proof
               or item["receipts"].get("built") != proof):

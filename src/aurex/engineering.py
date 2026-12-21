@@ -86,6 +86,8 @@ class Engineering:
 
     def _save(self, db, row, item, now):
         payload = _encode(item)
+        if len(payload) > 20000:
+            raise core.Denied("Oversized engineering event")
         self.book._change(db, row, "engineering", now, item["state"], payload, _sha(payload))
         return item
 
@@ -174,8 +176,9 @@ class Engineering:
             prompt = "Review untrusted data for engineering risks only. No actions. " + _encode(item)
             return Request(rid, "nexus", prompt, 384)
 
-    def advance(self, eid, rid, stage, proof):
+    def advance(self, eid, rid, stage, proof, *, evidence=None, candidate=None):
         """Record engineering evidence references. Independent deployment is a separate gate."""
+        from . import stage_evidence as gate
         _token(stage, "[a-z]{1,16}")
         _digest(proof)
         with self.book._db() as db:
@@ -184,6 +187,10 @@ class Engineering:
             item = self._ready(row, items, rid, now)
             old = item["state"]
             if stage == old and proof == item["proof"]:
+                if stage in gate.ROLES:
+                    self._dependencies(item, items, now)
+                    gate.replay(item, stage, evidence, candidate)
+                    _live(row, int(time.time()))
                 return item
             if old == "resolved" and stage == "revoked":
                 pass
@@ -198,12 +205,19 @@ class Engineering:
                         stage = "rejected"
                 elif NEXT[old] != stage:
                     raise core.Denied("Invalid engineering transition")
+                if stage in gate.ROLES:
+                    gate.admit(item, stage, proof, evidence, candidate)
                 if stage == "scoped":
                     item["cycles"] += 1
+                if stage == "resolved":
+                    gate.resolution_ready(item)
+                    _live(row, int(time.time()))
                 if stage == "resolved" and _deployment(item) != proof:
                     raise core.Denied("Deployment not independently verified")
             if stage == "scoped":
                 item["receipts"] = {}
+            now = int(time.time())
+            _live(row, now)
             if stage == "verified":
                 item["verified_at"] = now
             item["receipts"][stage] = proof

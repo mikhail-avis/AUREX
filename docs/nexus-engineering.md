@@ -46,4 +46,23 @@ Parent a6c65be. Fixed Windows suite 244/244, exit 0, zero skips. Manifest d934f6
 
 This extends the inspection-only checkpoint for new scopes. On the next operational step Nexus can reconstruct research_operation.py in memory when line ending conversion alone reproduces its registered digest. It checks all source observations, scope receipt, dependencies, cycle and deadline, then compiles the exact candidate without running it. The build receipt binds input and output. Discarding the bytes leaves the original untouched. Reopening requires unchanged observations. Earlier inspection-only records remain held. Other changes cannot use this recipe. No source installation, deployment, benchmark or rollback qualification.
 
-Start [P1.1](blueprint-continuation.md) with independent candidate test and review evidence before measurement and qualification. Do not promote arbitrary stage digests. The machine deployment trust location was absent on GAMINGPC. Real verification requires separately authorized independent provisioning and signed publication under docs/capabilities.md. No private signing key belongs in AUREX.
+See the P1.1 update below for the current stage contract. Do not promote arbitrary stage digests. The machine deployment trust location was absent on GAMINGPC. Real verification requires separately authorized independent provisioning and signed publication under docs/capabilities.md. No private signing key belongs in AUREX.
+
+## P1.1 stage evidence
+
+Parent f775d012438f8e554f9df361eb2e000d0cb650b3. This section supersedes earlier digest-only transition instructions for new work. No schema, gateway, deployment statement, machine trust or execution permission change.
+
+Engineering.advance now accepts keyword-only evidence and candidate. For positive external stages, supply canonical UTF-8 JSON bytes with artifact and signature. The signature covers the canonical stage_evidence.statement for the current item, stage and artifact under AUREX/engineering-stage/v1. The proof is the SHA-256 of that statement. Only the registered scanner contract is supported. The stage fixes the role. The input binds the request, cycle, predecessor, observed adapter source map, version and registered research_operation.py digest. After scope, provide the exact candidate bytes. The verifier reads the existing machine Verifier public key. No caller key, private key, signing service or enrollment is provided. A deployment signature cannot substitute for a stage signature.
+
+The internal observation and exact restoration recipe still compute their own scoped and built receipts. Measurement requires a matching build plus a signed passing summary with manifest, counts, no skips, zero exit and positive duration. Verification requires security and review acceptance of that measurement. Before new resolution the controller rechecks both signatures and the separate live deployment proof. Digest-only retry, rejection and revocation cannot confer positive credit. Older records remain inspectable. Unattested historical verification cannot gain a new resolution. Existing resolved work remains subject to independent deployment and permission checks. Rejection and reviewed recovery remain available.
+
+### Windows evidence
+
+- Initial RED, 248 tests, four expected defects reproduced. Manifest 31ae243f9bede38dbd92289d0392ca7c8c32afe0215e2b657742400bfe7430ae.
+- First GREEN, 253 passed. Manifest 04ae191b13e46aceb2d20a1f03a508acfd3074e2b89821f5acd363e92c6b31f0.
+- Replay RED, 257 tests, trust-loss replay alone failed. Manifest e938a5829704543b416816252a53d8968e1c3501f37cd9bcf68bcee8fa7b74ed.
+- Final fixed suite, 257 passed, zero failures, errors or skips, exit 0. One-use approval consumed. Manifest 1216052cb0bfb198c87ee099dd48bf7db2fbbb3d1559aa4f62181a1d3ce918a5.
+
+Tests use ephemeral keys and simulated signed outcomes, temporary adapter bytes, concurrent duplicate delivery and journal reopen. No machine-backed publication, independent test execution against a deployed candidate or live specialist review was established. The machine trust location was absent. The signed summary contract cannot by itself establish exact gateway manifest correspondence or independent reviewer work. P1.2 through P1.4 cover reproducible builds, test receipt reconciliation and review provenance.
+
+Rollback must preserve the append-only journal and hold affected work. Revert the reviewed change only with positive transitions disabled until a compatible gate is restored. Never use an older reader to award new credit.

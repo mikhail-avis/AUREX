@@ -1,6 +1,7 @@
 """Offline Nexus investigation and deployment handover."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from stage_fixture import StageFixture
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -57,10 +58,17 @@ class InvestigationTests(TestCase):
         self.assertFalse(Engineering(self.book).pending(self.eid))
 
     def test_verified_publication_resumes_only_matching_reservation(self):
-        item = self.trigger()
+        path, pristine = self.fixture()
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        self.assertEqual(self.step()["status"], "engineering_hold")
         queue = Engineering(self.book)
-        for i, stage in enumerate(("built", "measured", "verified"), 1):
-            item = queue.advance(self.eid, item["id"], stage, str(i)*64)
+        item = queue.pending(self.eid)[0]
+        self.assertEqual(item["state"], "built")
+        stages = StageFixture(self)
+        for stage in ("measured", "verified"):
+            item = stages.advance(queue, self.eid, item["id"], stage)
+        # Simulate independently installed bytes only in the temporary fixture.
+        path.write_bytes(pristine)
         with patch.object(capabilities, "_publication", return_value=None):
             self.assertEqual(self.step()["status"], "engineering_hold")
         key = Ed25519PrivateKey.generate()

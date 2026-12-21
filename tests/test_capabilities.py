@@ -2,6 +2,7 @@
 from dataclasses import FrozenInstanceError
 import hashlib
 from pathlib import Path
+from stage_fixture import StageFixture
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -31,8 +32,9 @@ class CapabilityTests(unittest.TestCase):
                                 evidence="a"*64, requirements="Repair scanner",
                                 criteria="Offline scanner contracts pass")
         self.rid = req["id"]
-        for i, stage in enumerate(("scoped", "built", "measured", "verified"), 1):
-            self.item = self.queue.advance(self.eid, self.rid, stage, str(i)*64)
+        stages = StageFixture(self)
+        for stage in ("scoped", "built", "measured", "verified"):
+            self.item = stages.advance(self.queue, self.eid, self.rid, stage)
         self.signer = Ed25519PrivateKey.generate()
         self.public = self.signer.public_key().public_bytes_raw()
         self.message = caps.statement(self.item, 1000)

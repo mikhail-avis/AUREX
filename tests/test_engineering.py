@@ -1,6 +1,7 @@
 """Offline Venture to Nexus contracts. No inference, deployment or provider calls."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from stage_fixture import StageFixture
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -24,6 +25,7 @@ class EngineeringTests(unittest.TestCase):
         self.job = self.book.reserve(self.reg.add("Research issues")["id"], "worker", "Find lead")
         self.eid = self.job["id"]
         self.queue = Engineering(self.book)
+        self.stages = StageFixture(self)
         self.spec = dict(capability="research.github_bounties", operation="scan",
                          requirements="Repair scanner", criteria="Offline fixture passes",
                          evidence="a"*64, priority=3)
@@ -33,7 +35,7 @@ class EngineeringTests(unittest.TestCase):
 
     def build(self, rid):
         for i, stage in enumerate(("scoped", "built", "measured", "verified"), 1):
-            self.queue.advance(self.eid, rid, stage, str(i)*64)
+            self.stages.advance(self.queue, self.eid, rid, stage)
 
     def test_restart_and_atomic_deduplication(self):
         with ThreadPoolExecutor(3) as pool:
@@ -81,7 +83,7 @@ class EngineeringTests(unittest.TestCase):
         c = self.file(capability="adapter.third", priority=5)
         self.assertEqual([r["id"] for r in self.queue.pending(self.eid)], [c["id"], a["id"], b["id"]])
         with self.assertRaises(Denied):
-            self.queue.advance(self.eid, b["id"], "scoped", "2"*64)
+            self.stages.advance(self.queue, self.eid, b["id"], "scoped")
         with self.assertRaises(Denied):
             self.file(capability="missing", dependencies=("b"*32,))
 
@@ -127,10 +129,10 @@ class EngineeringTests(unittest.TestCase):
     def test_retry_is_bounded_and_cannot_bypass_cooldown(self):
         rid = self.file()["id"]
         for n in range(3):
-            self.queue.advance(self.eid, rid, "scoped", str(n+1)*64)
+            self.stages.advance(self.queue, self.eid, rid, "scoped")
             row = self.queue.advance(self.eid, rid, "retry", str(n+4)*64)
             with self.assertRaises(Denied):
-                self.queue.advance(self.eid, rid, "scoped", "9"*64)
+                self.stages.advance(self.queue, self.eid, rid, "scoped")
             self.clock.return_value += 60
         self.assertEqual(row["state"], "rejected")
         with self.assertRaises(Denied):
@@ -165,13 +167,14 @@ class EngineeringTests(unittest.TestCase):
     def test_revoked_deployment_cannot_resume(self):
         rid = self.file()["id"]
         self.build(rid)
+        verified = self.queue.get(self.eid, rid)["proof"]
         with patch("aurex.engineering._deployment", return_value="5"*64):
             self.queue.advance(self.eid, rid, "resolved", "5"*64)
             self.queue.advance(self.eid, rid, "revoked", "6"*64)
             with self.assertRaises(Denied):
                 self.queue.resume(self.eid, "worker")
         record = self.queue.get(self.eid, rid)
-        self.assertEqual(record["receipts"]["verified"], "4"*64)
+        self.assertEqual(record["receipts"]["verified"], verified)
         self.assertEqual(record["receipts"]["resolved"], "5"*64)
         self.assertEqual(record["state"], "revoked")
 

@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**Next work is P1.1.** The accepted development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**Next work is P1.2.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -21,11 +21,11 @@ Maintain one primary Venture effort with bounded alternative discovery. Prefer e
 
 Retain the hypothesis registry, deterministic assessment, 2,100-second discovery reservations, typed dispatch, quarantine, reconciliation, engineering dependencies, versioned capabilities, browser fixtures and broker controls. Scanner 1.0.3 passed native child-exit recovery at 00ca687. PID reuse and HTTP were simulated. The a6c65be handover used test trust. The 2c3d072 recipe compiles an isolated exact restoration of research_operation.py. No general build execution, live provider or deployment credit follows.
 
-### P1 — Engineering integrity · next
+### P1 — Engineering integrity · in progress
 
 P1.1 Bind transitions to evidence. P1.2 Reproduce candidate identities. P1.3 Verify exact candidate test receipts. P1.4 Check independent review. P1.5 Exercise rejection and rollback. P1.6 Preserve historical readability throughout.
 
-Start with `tests/test_engineering.py`, `tests/test_nexus_investigation.py` and `tests/test_capabilities.py`. Demonstrate rejection of a digest without an artifact, evidence from another request or cycle, a swapped candidate and a skipped test. Cover valid progression, duplicate replay and interruption. Inspect `src/aurex/engineering.py` and `nexus_investigation.py` before editing. Preserve `capabilities.py` deployment verification and `experiments.py` schema checks. Any protected change requires separate approval.
+P1.1 rejects unsupported positive transitions. P1.2 should reproduce candidate identity from a fixed input snapshot and approved recipe. Start with tests/test_nexus_investigation.py and tests/test_stage_evidence.py. Compare two isolated builds across a real process restart. Refuse changed source, recipe, environment, missing inputs or a substituted output. Bind the complete build inputs and artifacts before P1.3 reconciles the exact approved test manifest. Preserve capabilities.py deployment verification and experiments.py schema checks. Any protected change requires separate approval.
 
 Exit when unsupported transitions fail closed, earlier evidence remains readable and the approved Windows suite passes. On failure retain the hold and revert only the reviewed change.
 
