@@ -1,5 +1,8 @@
 # ECC blueprint — first AUREX vertical slice
 
+## Governing amendment — owner accepted 2026-12-22
+Revenue is a performance metric, not a release or development gate. AUD 500/month remains a target. Qualify permitted operations, security, reliability, recovery, adaptation and truthful accounting regardless of sales. Zero or unknown returns alone cannot block release. Live operations require applicable qualification and authorization; fixtures do not prove market results. Actual financial results require independent evidence. Supersedes conflicting outcome requirements in continuation and ADRs. All other protected gates remain.
+
 ## Active architecture amendment — owner accepted 2026-12-21
 Current requirements and next development sequence: [blueprint continuation](blueprint-continuation.md). ADRs 0004–0007 supersede evidence-first commercial selection and add controlled autonomous engineering, authenticated website access and continuous non-protected system evolution. Earlier milestones below are historical evidence, not current release status. Preserve AUREX isolation, single model, 35/65 inference allocation and exclusive development ownership. No platform access or production promotion granted by the amendment.
 
@@ -11,8 +14,8 @@ Baseline: bf46a7e078b5a5533e282f71464a18310e16aff5, recovered and regression tes
 5. Qualify native LangGraph SQLite checkpointer and safe replay (depends on 3). Reopen persisted state, prohibit duplicate or unverified external actions. Separate DB; no old state imports.
 6. Protected inference broker (blocked by independent process/permission and Windows execution qualification). Native token accounting, exclusive process ownership, sequential requests and recovery. Gate live review independently.
 7. Expand permitted acquisition adapters and Nexus engineering (depends on 3/6 as applicable). Prefer existing headless libraries; benchmark; no arbitrary code execution.
-8. Live execution and deployment (held). Confirm provider authorisation, transaction idempotency, independent payment evidence and protected release gates.
-Critical path: scanner -> graph -> bounded review/checkpoint -> protected inference and capabilities -> real commercial validation. Rollback each stage by restoring known source hashes or leaving incomplete candidate disabled. Independent offline tests may parallelize, inference may not.
+8. Live execution and deployment (held). Confirm provider authorisation, transaction idempotency, independent payment evidence when available and protected release gates.
+Critical path: scanner -> graph -> bounded review/checkpoint -> protected inference and capabilities -> operational commercial qualification. Rollback each stage by restoring known source hashes or leaving incomplete candidate disabled. Independent offline tests may parallelize, inference may not.
 Threats: injection (only minimal numeric lead data to reviewer); model bypass (no production broker enabled); payment fabrication (profit remains null); repeat calls (rate limit + bounded review); dependency telemetry (disable and verify before runtime qualification); foreign DB (new identity and reject legacy).
 Resume: run native unittest suite via the existing isolated environment; no production activation or package creation. RED/GREEN for framework-specific tests pending Windows runner.
 
