@@ -90,10 +90,10 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(Denied):
             self.queue.advance(self.eid, self.rid, "built", build["proof"])
         built = self.queue.advance(self.eid, self.rid, "built", **build)
-        for changes in (dict(skips=1), dict(passed=1), dict(run=True), dict(exit_code=1)):
+        for changes in (dict(skipped=["skip"]), dict(failures=["failed"]), dict(tests_run=True), dict(exit_code=1)):
             with self.subTest(changes=changes), self.assertRaises(Denied):
                 self.queue.advance(self.eid, self.rid, "measured",
-                                   **fixture.signed(built, "measured", **changes))
+                                   **fixture.signed(built, "measured", receipt={**fixture.result(), **changes}))
         self.assertEqual(self.queue.get(self.eid, self.rid)["state"], "built")
 
     def test_interruption_and_duplicate_after_reopen(self):
@@ -169,3 +169,12 @@ class EvidenceTests(unittest.TestCase):
         with patch("aurex.capabilities._source_digest", return_value="0"*64), self.assertRaises(Denied):
             self.queue.advance(self.eid, self.rid, "scoped", **args)
         self.assertEqual(self.queue.pending(self.eid), [self.req])
+
+    def test_signed_summary_for_unrelated_manifest_is_refused(self):
+        fixture = self.fixture()
+        fixture.advance(self.queue, self.eid, self.rid, "scoped")
+        built = fixture.advance(self.queue, self.eid, self.rid, "built")
+        args = fixture.signed(built, "measured", receipt={**fixture.result(), "manifest_sha256":"f"*64})
+        with self.assertRaises(Denied):
+            self.queue.advance(self.eid, self.rid, "measured", **args)
+        self.assertEqual(self.queue.get(self.eid, self.rid)["state"], "built")

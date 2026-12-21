@@ -1,5 +1,4 @@
 """Ephemeral stage attestations. No system key, machine write or real test approval."""
-import hashlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,13 +18,19 @@ class StageFixture:
         test.addCleanup(self.trust.stop)
         self.data = Path(stage_evidence.__file__).with_name("research_operation.py").read_bytes()
 
+    def result(self):
+        from aurex.candidate_receipt import manifest
+        return dict(status="passed", exit_code=0, tests_run=2, failures=[], errors=[],
+                    skipped=[], expected_failures=0, unexpected_successes=0,
+                    approval_consumed=True, sandboxed=False, ownership_generation="a"*32,
+                    manifest_sha256=manifest(self.data))
+
     def signed(self, item, stage, **changes):
         artifact = {
             "scoped": dict(file="research_operation.py", objective=item["requirements"],
                            acceptance=item["criteria"]),
             "built": dict(file="research_operation.py", size=len(self.data)),
-            "measured": dict(manifest=hashlib.sha256(b"offline test manifest").hexdigest(),
-                             run=2, passed=2, skips=0, exit_code=0, duration_ns=1000),
+            "measured": dict(receipt=self.result() if stage == "measured" else None, duration_ns=1000),
             "verified": dict(measurement=item["receipts"].get("measured"),
                              security="passed", decision="accepted"),
         }[stage]

@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-from . import build_identity, capabilities as caps, core
+from . import build_identity, candidate_receipt, capabilities as caps, core
 from .engineering import _encode, _sha
 
 ROLES = {"scoped": "Architect", "built": "Engineer",
@@ -18,10 +18,6 @@ TARGET = "research_operation.py"
 def require(ok):
     if not ok:
         raise core.Denied("Missing, stale or inconsistent engineering evidence")
-
-
-def _hash(value):
-    return type(value) is str and re.fullmatch("[0-9a-f]{64}", value)
 
 
 def _spec(item):
@@ -39,7 +35,7 @@ def _source(item):
 def statement(item, stage, artifact):
     """Canonical independent attestation. Constructing a message never admits it."""
     spec = _spec(item)
-    return dict(schema="AUREX/engineering-stage/v2", stage=stage, producer=ROLES[stage],
+    return dict(schema="AUREX/engineering-stage/v3", stage=stage, producer=ROLES[stage],
                 request=_sha(_encode({k: item[k] for k in FIELDS})),
                 cycle=item["cycles"] + int(stage == "scoped"),
                 prior=item["proof"] or item["evidence"], version=spec.version,
@@ -78,12 +74,10 @@ def _validate(stage, data, item, candidate):
         require(set(data) == {"file", "size"} and data["file"] == TARGET
                 and type(data["size"]) is int and data["size"] == len(candidate))
     elif stage == "measured":
-        require(set(data) == {"manifest", "run", "passed", "skips", "exit_code", "duration_ns"}
-                and _hash(data["manifest"]) and all(type(data[k]) is int for k in data if k != "manifest")
-                and 0 < data["run"] == data["passed"] <= 1000000
-                and data["skips"] == data["exit_code"] == 0
-                and 0 < data["duration_ns"] <= 86400 * 10**9)
+        candidate_receipt.validate(data, candidate)
     else:
+        require("measured" in item.get("attestations", {}))
+        candidate_receipt.validate(item["attestations"]["measured"]["envelope"]["artifact"], candidate)
         require(set(data) == {"measurement", "security", "decision"}
                 and data["measurement"] == item["receipts"]["measured"]
                 and data["security"] == "passed" and data["decision"] == "accepted")
@@ -152,6 +146,8 @@ def _recheck(item, stage, *, installed=False):
 
 def replay(item, stage, evidence, candidate):
     record = _recheck(item, stage)
+    if stage in ("measured", "verified"):
+        candidate_receipt.validate(item["attestations"]["measured"]["envelope"]["artifact"], candidate)
     require(type(evidence) is bytes and evidence == _encode(record["envelope"]).encode())
     if stage == "scoped":
         require(candidate is None)
@@ -161,6 +157,10 @@ def replay(item, stage, evidence, candidate):
 
 
 def resolution_ready(item):
+    require("measured" in item.get("attestations", {}))
+    installed = build_identity.read_file(build_identity.PACKAGE / TARGET)
+    require(build_identity.digest(installed) == dict(_spec(item).sources)[TARGET])
+    candidate_receipt.validate(item["attestations"]["measured"]["envelope"]["artifact"], installed)
     for stage, previous in (("measured", "built"), ("verified", "measured")):
         record = _recheck(item, stage, installed=True)
         require(record["prior"] == item["receipts"].get(previous))

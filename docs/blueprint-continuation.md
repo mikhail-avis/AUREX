@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**Next work is P1.3.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**Next work is P1.4.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -25,7 +25,7 @@ Retain the hypothesis registry, deterministic assessment, 2,100-second discovery
 
 P1.1 Bind transitions to evidence. P1.2 Reproduce candidate identities. P1.3 Verify exact candidate test receipts. P1.4 Check independent review. P1.5 Exercise rejection and rollback. P1.6 Preserve historical readability throughout.
 
-P1.1 rejects unsupported positive transitions. P1.2 passed 262 Windows tests including separate build and replay workers. P1.3 must reconstruct the gateway snapshot for the candidate, bind the exact one-use fixed test result to it, and refuse unrelated, incomplete or failed receipts. See [build identity](nexus-engineering.md#p12-build-identity). Preserve capabilities.py deployment verification and experiments.py schema checks. Any protected change requires separate approval.
+P1.1 rejects unsupported positive transitions. P1.2 passed 262 Windows tests including separate build and replay workers. P1.3 passed 266 Windows tests. P1.4 requires review provenance and independently attested checks for the exact measured candidate. Preserve capabilities.py deployment verification and experiments.py schema checks. Any protected change requires separate approval.
 
 Exit when unsupported transitions fail closed, earlier evidence remains readable and the approved Windows suite passes. On failure retain the hold and revert only the reviewed change.
 
@@ -79,3 +79,9 @@ Retain [orchestration](adr/0001-orchestration.md), [boundaries](adr/0002-boundar
 - [ADR-0013 — Persistence migration and compatibility](adr/0013-persistence-compatibility.md)
 - [ADR-0014 — Durable inter-swarm handover](adr/0014-swarm-handover.md)
 - [ADR-0015 — Operational monitoring and Mission Control](adr/0015-operational-monitoring.md)
+
+## P1.3 candidate tests
+
+Parent 7ad675f. The first RED receipt was invalid. A fresh approval of the same manifest 13c11d38056cd2b0594fc50831508ac985fdf31fde03de2d0563b48f33e98626 isolated the signed wrong-manifest defect, one failure in 263 tests. GREEN 59b3c451c65048ef9b9b95a61e9aefb08f1ea9a35aa13573862e8975b63cdce6 passed 266/266 with no skips, errors or failures.
+
+Stage v3 validates the signed fixed-suite result, including consumed approval, generation format and clean counts. It reproduces the gateway v2 Python snapshot in memory, substituting only the candidate adapter and binding the interpreter and venv configuration. Recheck at review, replay and resolution. A separate encoding test checked the snapshot contract. Tests used simulated signed results. Only the protected gateway ran the actual suite. Independent verification of origin remains essential because a manifest alone cannot authenticate a receipt. No live signature or deployment was claimed. Older records remain readable. Keep incompatible work held on rollback.
