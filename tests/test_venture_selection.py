@@ -14,7 +14,8 @@ class VentureSelectionTests(unittest.TestCase):
             store=Store(root/"opportunities.sqlite")
             book=Experiments(Registry(root/"hypotheses.sqlite"))
             leads=parse_leads({"incomplete_results":False,"items":[{"id":1,"number":1,"state":"open","html_url":"https://github.com/example/project/issues/1","title":"AUD 100","labels":[{"name":"bounty"}]}]})
-            store.ingest(leads,int(time.time()))
+            now=int(time.time())
+            store.ingest(leads,now,token=store.claim(now))
             first=submit_next(store,book)
             self.assertEqual(first["status"],"reserved")
             self.assertFalse(first["execution_started"])
@@ -36,7 +37,8 @@ class VentureSelectionTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)
             store=Store(root/"opportunities.sqlite")
-            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":2,"number":2,"state":"open","html_url":"https://github.com/example/project/issues/2","title":"AUD 200","labels":[{"name":"bounty"}]}]}),int(time.time()))
+            now=int(time.time())
+            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":2,"number":2,"state":"open","html_url":"https://github.com/example/project/issues/2","title":"AUD 200","labels":[{"name":"bounty"}]}]}),now,token=store.claim(now))
             def invoke():
                 output=io.StringIO()
                 with redirect_stdout(output):
@@ -55,5 +57,6 @@ class VentureSelectionTests(unittest.TestCase):
             root=Path(tmp)
             store=Store(root/"opportunities.sqlite")
             book=Experiments(Registry(root/"hypotheses.sqlite"))
-            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":3,"number":3,"state":"open","html_url":"https://github.com/example/project/issues/3","title":"Help wanted","labels":[{"name":"bounty"}]}]}),int(time.time()))
+            now=int(time.time())
+            store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":3,"number":3,"state":"open","html_url":"https://github.com/example/project/issues/3","title":"Help wanted","labels":[{"name":"bounty"}]}]}),now,token=store.claim(now))
             self.assertEqual(submit_next(store,book)["status"],"reserved")

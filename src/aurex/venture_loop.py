@@ -60,9 +60,11 @@ def operational_step(store, book):
             return result("reconciled",experiment=recovered)
         elif current["state"] not in ("reserved","cooldown"):
             return result("held",experiment=current)
-    if not capabilities.healthy(capabilities.lookup("research.github_bounties","scan","1.0.1")):
+    if not capabilities.healthy(capabilities.lookup("research.github_bounties","scan","1.0.2")):
         return result("capability_hold")
-    if store.status()["last_status"]=="started":
+    try:
+        store.recover_claim()
+    except core.Denied:
         return result("recovery_required")
     if current and store.status()["next_at"]<=int(time.time()):
         from .research_operation import execute

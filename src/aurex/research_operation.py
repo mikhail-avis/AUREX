@@ -58,6 +58,7 @@ def execute(book, op):
             evidence=_receipt(op, "missing", PERMISSION, None))
         raise core.Denied("Missing scanner. Nexus engineering review required")
     store = core.Store(book.path.with_name("opportunities.sqlite"))
+    store.recover_claim()
     wait = store.status()["next_at"] - int(time.time())
     if wait > 0:
         raise core.Deferred(wait)

@@ -37,7 +37,7 @@ class AssessmentTests(unittest.TestCase):
         from aurex.assessment import assess_store
         with TemporaryDirectory() as tmp:
             store=Store(Path(tmp)/"opportunities.sqlite")
-            store.ingest([lead("AUD 100",2),lead("bounty",1)],100)
+            store.ingest([lead("AUD 100",2),lead("bounty",1)],100,token=store.claim(100))
             result=assess_store(store,now=100)
             self.assertEqual(len(result["assessments"]),2)
             self.assertEqual(result["review_candidates"],[])

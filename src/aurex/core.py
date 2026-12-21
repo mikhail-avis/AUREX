@@ -132,19 +132,42 @@ class Store:
             c.row_factory=sqlite3.Row
             with c: yield c
         finally: c.close()
-    def claim(self,now):
+    def recover_claim(self):
+        from .scanner_owner import abandoned
         with self.db() as c:
             c.execute('BEGIN IMMEDIATE')
-            r=c.execute('SELECT next_at FROM scan_state WHERE id=1').fetchone()
-            if now<r[0]: raise Deferred(r[0]-now)
-            c.execute("UPDATE scan_state SET next_at=?,last_status='started' WHERE id=1",(now+INTERVAL,))
-    def failed(self,now,seconds,status):
+            state=c.execute('SELECT last_status FROM scan_state WHERE id=1').fetchone()[0]
+            if state.startswith('started'):
+                if not abandoned(state):
+                    raise Denied('Scanner owner active or uncertain')
+                c.execute("UPDATE scan_state SET last_status='interrupted' WHERE id=1")
+    def claim(self,now):
+        from .scanner_owner import new_claim
+        self.recover_claim()
+        token=new_claim()
         with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            r=c.execute('SELECT next_at,last_status FROM scan_state WHERE id=1').fetchone()
+            if r[1].startswith('started'): raise Denied('Scanner already claimed')
+            if now<r[0]: raise Deferred(r[0]-now)
+            c.execute("UPDATE scan_state SET next_at=?,last_status=? WHERE id=1",(now+INTERVAL,token))
+        return token
+    def _fence(self,c,token):
+        from .scanner_owner import identity
+        import os
+        state=c.execute('SELECT last_status FROM scan_state WHERE id=1').fetchone()[0]
+        if not isinstance(token,str) or token!=state or not token.startswith(f"started:{os.getpid()}:") or token.split(":",3)[-1]!=identity(os.getpid()):
+            raise Denied('Stale or foreign scanner claim')
+    def failed(self,now,seconds,status,*,token=None):
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            self._fence(c,token)
             c.execute('UPDATE scan_state SET next_at=max(next_at,?),last_status=? WHERE id=1',(now+seconds,status))
-    def ingest(self,leads,now):
+    def ingest(self,leads,now,*,token=None):
         count=0
         with self.db() as c:
             c.execute('BEGIN IMMEDIATE')
+            self._fence(c,token)
             for lead in leads:
                 ident=lead['provider_id']
                 count+=c.execute('INSERT OR IGNORE INTO leads VALUES(?,?,?,?,?,?)',(ident,lead['url'],lead['advertised_aud_cents'],lead['status'],lead['evidence_sha256'],now)).rowcount
@@ -155,6 +178,7 @@ class Store:
     def status(self):
         with self.db() as c:
             r=dict(c.execute('SELECT next_at,last_status FROM scan_state WHERE id=1').fetchone())
+            if r['last_status'].startswith('started:'): r['last_status']='started'
             return {**r,'lead_count':c.execute('SELECT count(*) FROM leads').fetchone()[0],
                     'actual_profit_cents':None,'inference_enabled':False,'commercial_execution_enabled':False}
     def leads(self):
@@ -165,13 +189,13 @@ def scan(store,transport=None,now=None):
     authorize('research.github_bounties')
     now=int(time.time()) if now is None else now
     if type(now) is not int or now<0: raise ValueError('Invalid scan clock')
-    store.claim(now)
+    token=store.claim(now)
     try: leads=fetch_leads(transport)
     except Deferred as exc:
-        store.failed(now,exc.seconds,'rate_limited');raise
+        store.failed(now,exc.seconds,'rate_limited',token=token);raise
     except SourceError:
-        store.failed(now,INTERVAL,'source_error');raise
-    count=store.ingest(leads,now)
+        store.failed(now,INTERVAL,'source_error',token=token);raise
+    count=store.ingest(leads,now,token=token)
     return {'new_leads':count,'observed_leads':len(leads),'classification':'unverified_leads','actual_profit_cents':None}
 
 def value_opportunity(*,reward_cents,fee_cents,upfront_cents,other_cost_cents,probability_bps,minutes,capability_available):

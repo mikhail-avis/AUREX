@@ -33,12 +33,13 @@ class Capability:
 
 
 _SCAN = Capability(
-    "research.github_bounties", "scan", "1.0.1", "research.github_bounties",
+    "research.github_bounties", "scan", "1.0.2", "research.github_bounties",
     ("experiment:hex32", "worker:label", "attempt:1..3"), "unverified_leads",
     2_000_000, 900, 20, 60, 3, "https://api.github.com/search/issues",
     "is:issue is:open label:bounty",
-    (("core.py", "9ed15b532f6e37ab5e6f758fedd8ed60a8c47721e6e11c5da38328f7624f9e6c"),
-     ("research_operation.py", "15a63cb2921e41e9e4014d363e44bc3a83d1eff87d014228c2090047a07b96ba")))
+    (("core.py", "fc5bb320a2e7d02d80c3b97607342284d02feeccf597769acffa7a1c69bfa201"),
+     ("scanner_owner.py", "bcdc8bf61cb88d85c6197a1c9187260bffea3dae6d1736e75a1b107660fa5edf"),
+     ("research_operation.py", "1903d36984063cff1672c44d4204c58f5f2473afb87609dc1cdbc5ab7dcd7cfe")))
 REGISTRY = MappingProxyType({(_SCAN.name, _SCAN.operation, _SCAN.version): _SCAN})
 _FUNCTIONS = (core.authorize, core.scan, core.fetch_leads, core.parse_leads, research_operation.execute)
 

@@ -46,7 +46,7 @@ class CapabilityTests(unittest.TestCase):
         return self.queue.advance(self.eid, self.rid, "resolved", self.proof)
 
     def test_registry_is_exact_immutable_and_versioned(self):
-        spec = caps.lookup(self.name, "scan", "1.0.1")
+        spec = caps.lookup(self.name, "scan", "1.0.2")
         self.assertEqual(spec.permission, self.name)
         self.assertEqual(spec.max_bytes, core.MAX_BYTES)
         self.assertEqual(spec.cooldown, core.INTERVAL)
@@ -77,8 +77,8 @@ class CapabilityTests(unittest.TestCase):
     def test_previous_revision_signature_cannot_authorize_updated_scanner(self):
         import json
         old = json.loads(self.message)
-        old["capability"]["version"] = "1.0.0"
-        old["capability"]["sources"][0][1] = "1bd7b38a8ce913f5a690c97c9d4749a809d69f2879eda4abb2f049e0a5d3d36b"
+        old["capability"]["version"] = "1.0.1"
+        old["capability"]["sources"][0][1] = "9ed15b532f6e37ab5e6f758fedd8ed60a8c47721e6e11c5da38328f7624f9e6c"
         raw = json.dumps(old, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
         self.lookup.return_value = self.public, (1000).to_bytes(8, "big") + self.signer.sign(raw)
         self.assertIsNone(caps.deployment(self.item))
