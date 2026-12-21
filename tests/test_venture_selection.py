@@ -1,0 +1,29 @@
+import unittest
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from aurex.core import Store, parse_leads
+from aurex.controller import Registry
+from aurex.experiments import Experiments
+from aurex.venture_selection import submit_next
+
+class VentureSelectionTests(unittest.TestCase):
+    def test_reservation_recovery_and_no_duplicate(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            book=Experiments(Registry(root/"hypotheses.sqlite"))
+            leads=parse_leads({"incomplete_results":False,"items":[{"id":1,"number":1,"state":"open","html_url":"https://github.com/example/project/issues/1","title":"AUD 100","labels":[{"name":"bounty"}]}]})
+            store.ingest(leads,int(time.time()))
+            first=submit_next(store,book)
+            self.assertEqual(first["status"],"reserved")
+            self.assertFalse(first["execution_started"])
+            self.assertEqual(first["experiment"]["attempt"],0)
+            again=submit_next(store,book)
+            self.assertEqual(again["experiment"]["id"],first["experiment"]["id"])
+            book.cancel(first["experiment"]["id"],"venture-selection")
+            self.assertEqual(submit_next(store,book)["status"],"no_candidate")
+    def test_empty_store(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.assertEqual(submit_next(Store(root/"opportunities.sqlite"),Experiments(Registry(root/"hypotheses.sqlite")))["status"],"no_candidate")
