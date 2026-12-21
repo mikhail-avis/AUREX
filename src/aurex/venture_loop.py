@@ -20,6 +20,7 @@ def operational_step(store, book):
     """One authorized discovery or durable engineering transition, never commerce."""
     from . import core, capabilities
     from .engineering import Engineering
+    from . import nexus_investigation as nexus
     from .venture_selection import OWNER, CRITERION
     from .experiments import END
     from .research_operation import Research, reconcile
@@ -36,6 +37,8 @@ def operational_step(store, book):
         # Recheck and retire only never-started reward-only work atomically.
         with book._db() as db:
             row, items=Engineering._load(db,current["id"])
+            if row["owner"]==OWNER and row["state"]=="engineering" and current["state"]!="engineering":
+                return result("engineering_hold",experiment_id=current["id"])
             if row["owner"]!=OWNER or row["state"]!=current["state"] or row["attempt"]!=current["attempt"]:
                 return result("held",experiment=current)
             advisory=(row["criterion"]==CRITERION and row["attempt"]==0
@@ -48,9 +51,9 @@ def operational_step(store, book):
             current=None
         elif current["state"]=="engineering":
             try:
-                resumed=Engineering(book).resume(current["id"],OWNER)
+                resumed=nexus.progress(book,current["id"])
             except core.Denied:
-                return result("engineering_hold",experiment=current)
+                return result("engineering_hold",experiment=book.recover())
             return result("resumed",experiment=resumed)
         elif current["state"]=="quarantined" and current["digest"]:
             try:
@@ -61,6 +64,12 @@ def operational_step(store, book):
         elif current["state"] not in ("reserved","cooldown"):
             return result("held",experiment=current)
     if not capabilities.healthy(capabilities.lookup("research.github_bounties","scan","1.0.3")):
+        if current:
+            try:
+                if nexus.investigate(book, current):
+                    return result("engineering_hold",experiment=book.recover())
+            except core.Denied:
+                return result("held",experiment=book.recover())
         return result("capability_hold")
     try:
         store.recover_claim()

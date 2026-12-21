@@ -26,3 +26,16 @@ tests/test_engineering.py SHA256 f6e34d7410eff2c29441df9e11bec22a89e0c7d5cb91712
 src/aurex/engineering.py SHA256 dd49b39036b486393f6b477f501a2aa42cdcd7fed5ca2675a26cb8aba6120f40
 src/aurex/experiments.py SHA256 50fef5ac61e569023fb62e25e37a69f63ccef42e3d29be316616f8150ba638bd
 src/aurex/research_operation.py SHA256 15a63cb2921e41e9e4014d363e44bc3a83d1eff87d014228c2090047a07b96ba
+
+## Scanner integrity investigation
+
+Parent 00ca687. Windows fixed manifest 5f36a5ab7e7ac535eb54ee48b8df3e9ef02441a5a5cbacbd06c1ff87bea1cc45 passed 242/242, exit 0, no skips. The previous scanner checkpoint used a native child process and four racing database connections. Reused PIDs and HTTP responses were simulated. Old timestamp claims, missing research returns and uncertain owners remain held. General discovery cannot verify an individual opportunity.
+
+During venture-operate, a failed scanner check on a compatible reservation triggers Nexus comparison against the three registered source digests. One critical mismatch warrants a priority 5 investigation. The existing journal deduplicates per experiment and capability. A second matching observation scopes it once. A changed reading or unreadable file cannot approve a repair. The experiment deadline bounds the hold. Only inspection is granted. On restart queued work rechecks the observation. The controller resolves verified requests only through the existing signed publication check. Resume and dispatch independently recheck readiness. No machine trust or permissions changed.
+
+### Audit and next work
+
+* Engineering.submit, pending and advance persist dependencies, retries and stage digests. The digest API can record external claims without executing a build. Never interpret these as independently qualified work. The new scoped investigation records actual observed hashes. Fixtures inject drift, later stage digests and a temporary publication key. No deployed capability was produced.
+* Engineering.advisory prepares a request. It does not schedule seven specialists. The broker has admission, quarantine and recovery paths. The 35/65 scheduler queue is in memory. Model and executable bytes match native-assets.md. Runtime residency, native throughput and fairness were not measured here.
+* Next bind isolated candidate construction and rollback to measured source evidence, then require bounded test and review receipts. No autonomous shell, gateway proof access or self-signing. Extend investigation beyond active Venture reservations, add durable independent triggers, technical research, role-specific handovers, comparative benchmarks and post-deployment measurement. Require independent deployment authority for real qualification.
+* Venture selection, 2100-second reservations, discovery dispatch, quarantine and typed reconciliation exist. Signed resumption was tested offline. Browser fixtures, commercial fulfilment, settlement, live delivery and independent production acceptance remain separate gates. AUD 0.

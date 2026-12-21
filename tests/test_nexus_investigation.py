@@ -1,0 +1,77 @@
+"""Offline Nexus investigation and deployment handover."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+import time
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from aurex import capabilities, core
+from aurex.controller import Registry
+from aurex.engineering import Engineering
+from aurex.experiments import Experiments
+from aurex.venture_selection import OWNER, RESEARCH_CRITERION
+from aurex.venture_loop import operational_step
+
+
+class InvestigationTests(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.store = core.Store(root / "opportunities.sqlite")
+        self.registry = Registry(root / "hypotheses.sqlite")
+        self.book = Experiments(self.registry)
+        self.row = self.book.reserve(self.registry.add("Issue discovery")["id"], OWNER,
+                                     RESEARCH_CRITERION, seconds=2100)
+        self.eid = self.row["id"]
+
+    def step(self):
+        return operational_step(self.store, Experiments(self.registry))
+
+    def trigger(self):
+        with patch.object(capabilities, "_source_digest", return_value="f"*64):
+            self.assertEqual(self.step()["status"], "engineering_hold")
+        return Engineering(self.book).pending(self.eid)[0]
+
+    def test_drift_creates_one_investigation_across_restart_and_contention(self):
+        with patch.object(capabilities, "_source_digest", return_value="f"*64):
+            with ThreadPoolExecutor(3) as pool:
+                states = list(pool.map(lambda _: self.step()["status"], range(3)))
+            self.assertEqual(set(states), {"engineering_hold"})
+        pending = Engineering(self.book).pending(self.eid)
+        self.assertEqual(len(pending), 1)
+        request = pending[0]
+        self.assertEqual(request["state"], "scoped")
+        self.assertEqual(request["cycles"], 1)
+        self.assertEqual(request["investigation"]["mismatches"],
+                         ["core.py", "scanner_owner.py", "research_operation.py"])
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        self.assertEqual(len(self.book.history(self.eid)), 3)
+
+    def test_runtime_denial_without_drift_does_not_authorize_repair(self):
+        with patch.object(capabilities, "healthy", return_value=False):
+            self.assertEqual(self.step()["status"], "capability_hold")
+        self.assertFalse(Engineering(self.book).pending(self.eid))
+
+    def test_verified_publication_resumes_only_matching_reservation(self):
+        item = self.trigger()
+        queue = Engineering(self.book)
+        for i, stage in enumerate(("built", "measured", "verified"), 1):
+            item = queue.advance(self.eid, item["id"], stage, str(i)*64)
+        with patch.object(capabilities, "_publication", return_value=None):
+            self.assertEqual(self.step()["status"], "engineering_hold")
+        key = Ed25519PrivateKey.generate()
+        issued = int(time.time())
+        record = issued.to_bytes(8, "big") + key.sign(capabilities.statement(item, issued))
+        publication = (key.public_key().public_bytes_raw(), record)
+        with patch.object(capabilities, "_publication", return_value=publication):
+            resumed = self.step()
+            self.assertEqual(resumed["status"], "resumed")
+            for name in ("id", "deadline", "attempt"):
+                self.assertEqual(resumed["experiment"][name], self.row[name])
+        with patch.object(capabilities, "_publication", return_value=None), patch.object(core.httpx, "Client") as client:
+            self.assertEqual(self.step()["status"], "held")
+            client.assert_not_called()

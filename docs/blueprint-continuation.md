@@ -60,5 +60,5 @@ Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no
 
 ## Latest checkpoints
 [Nexus](nexus-engineering.md) 178/178. [Registry](capabilities.md) 190/190, live trust gated. [Synthetic web sessions](browser-fixture.md) 201/201, manifest b9b5f131d602a7376b2d65c970261760b3ad7534e3955bf949d2af16e4765d19. No live access.
-Scanner 1.0.3 Windows 239/239. Native exit, offline resume. Next Nexus.
+Scanner 1.0.3 Windows 239/239. Native exit, offline resume. [Nexus audit and continuation](nexus-engineering.md#scanner-integrity-investigation).
 7ca2b2216d9120f0f9f0b6fd2b2e1f1ab0777a04253cf194015826655397f18e
