@@ -138,6 +138,9 @@ class Experiments:
             return _view(self._owned(db, eid, owner))
 
     def start(self, eid, owner):
+        return self._start(eid, owner)
+
+    def _start(self, eid, owner, research_attempt=None):
         with self._db() as db:
             row = self._owned(db, eid, owner)
             now = int(time.time())
@@ -145,9 +148,15 @@ class Experiments:
                     or row["attempt"] >= row["max_attempts"]
                     or (row["state"] == "cooldown" and now < row["updated"]+60)):
                 raise Denied("Attempt unavailable")
-            return self._change(db, row, "running", now)
+            if research_attempt is not None and research_attempt != row["attempt"]+1:
+                raise Denied("Stale research admission")
+            source = "research.github_bounties" if research_attempt is not None else None
+            return self._change(db, row, "running", now, source=source)
 
     def finish(self, eid, owner, attempt, outcome, source, digest):
+        return self._finish(eid, owner, attempt, outcome, source, digest)
+
+    def _finish(self, eid, owner, attempt, outcome, source, digest, *, research=False):
         _label(source)
         if (type(attempt) is not int or attempt < 1 or type(outcome) is not str
                 or outcome not in OUTCOMES or type(digest) is not str
@@ -157,6 +166,12 @@ class Experiments:
             row = self._owned(db, eid, owner)
             if attempt != row["attempt"]:
                 raise Denied("Stale attempt")
+            if row["state"] == "running" and research != (row["source"] == "research.github_bounties"):
+                raise Denied("Wrong operation for reservation")
+            if (research and row["state"] == "quarantined" and row["digest"] is None
+                    and row["source"] == "research.github_bounties"):
+                # A cancel or recovery overtook the scanner. Persist its result but hold the slot.
+                return self._change(db, row, "quarantined", int(time.time()), outcome, source, digest)
             if row["state"] != "running":
                 if (row["outcome"], row["source"], row["digest"]) == (outcome, source, digest):
                     return _view(row)
@@ -178,7 +193,8 @@ class Experiments:
             if row["state"] == state:
                 return _view(row)
             if row["state"] == "running":
-                state = "quarantined"
+                return self._change(db, row, "quarantined", int(time.time()),
+                                    "cancel_requested", row["source"])
             elif row["state"] not in ("reserved", "cooldown"):
                 raise Denied("Cannot cancel")
             return self._change(db, row, state, int(time.time()))
@@ -194,6 +210,8 @@ class Experiments:
             if row["state"] == "quarantined" or now < row["deadline"]:
                 return _view(row)
             state = "expired" if row["state"] in ("reserved", "cooldown") else "quarantined"
+            if state == "quarantined":
+                return self._change(db, row, state, now, "deadline", row["source"])
             return self._change(db, row, state, now)
 
     def history(self, eid):

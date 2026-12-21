@@ -44,3 +44,10 @@ Windows fixed suite passed 150/150 including six new offline adapter tests. Exit
 tests/test_research_operation.py SHA256 bea7c3cd2e8b57f06f339999a3b81c3f90141dc9e2de098591b246db0542935c
 src/aurex/research_operation.py SHA256 7404fcb3093f19a54f5dd309b5298ba9f14f5382702bf137f57d02710bb126ef
 Remaining gates include validated quarantine reconciliation, financial evidence and Nexus requests. No live commerce, production or publication.
+
+## Controlled read-only research reconciliation
+Parent d5a80d0c27c11cb643d77be1ed1ab2ce09f46b00. Typed dispatch and attempt admission share a transaction. If cancellation or expiry overtakes a scan, preserve the late receipt under quarantine. Explicit research_operation.reconcile checks the worker, attempt, expected digest, typed dispatch, journal and bounded return before releasing the primary as cancelled, expired or failed. No retry, success, payment or new execution authority. A second matching review is idempotent. The local journal is trusted. Legacy untyped operations, missing returns and uncertain external effects stay held. No schema or dependency change. Next gates include financial evidence and Nexus requests.
+tests/test_reconciliation.py SHA256 9e9d866f6b22f1ae4f7c63ab939cc88943daecd0d00dc6f8fef2a63e93e8acd4
+src/aurex/experiments.py SHA256 7f609c3b39d3a18546577e4bb08ede850b29fdf6de6245f9f16b19c46ee6fa9b
+src/aurex/research_operation.py SHA256 364e54c00a58a992d5cdd1550510d96e3da38a0843ab0be34dea87997732f778
+Windows fixed suite passed 158/158 including eight new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest e292293a778b9c3470b932cc273cdacd5efbb4de58039d55ef0263d3a7d6cb2e. No live commerce or publication.
