@@ -16,7 +16,7 @@ def run(store,book,*,cycles=1,interval=60):
             "execution_started":False,"actual_profit_cents":None}
 
 
-def operational_step(store, book):
+def operational_step(store, book, *, expected=None):
     """One authorized discovery or durable engineering transition, never commerce."""
     from . import core, capabilities
     from .engineering import Engineering
@@ -29,6 +29,8 @@ def operational_step(store, book):
     def result(status, **details):
         return dict(status=status, actual_profit_cents=None, commercial_execution_enabled=False, **details)
     current=book.recover()
+    if expected is not None and _checkpoint(current) != expected:
+        return result("held", experiment=current)
     if current and current["state"] in END:
         current=None
     if current:
@@ -53,7 +55,10 @@ def operational_step(store, book):
             try:
                 resumed=nexus.progress(book,current["id"])
             except core.Denied:
-                return result("engineering_hold",experiment=book.recover())
+                after = book.recover()
+                return result("engineering_hold", experiment=after,
+                              progressed=bool(after and after["id"] == current["id"]
+                                              and after["digest"] != current["digest"]))
             return result("resumed",experiment=resumed)
         elif current["state"]=="quarantined" and current["digest"]:
             try:
@@ -67,7 +72,9 @@ def operational_step(store, book):
         if current:
             try:
                 if nexus.investigate(book, current):
-                    return result("engineering_hold",experiment=book.recover())
+                    after = book.recover()
+                    return result("engineering_hold", experiment=after,
+                                  progressed=bool(after and after["id"] == current["id"]))
             except core.Denied:
                 return result("held",experiment=book.recover())
         return result("capability_hold")
@@ -75,12 +82,14 @@ def operational_step(store, book):
         store.recover_claim()
     except core.Denied:
         return result("recovery_required")
+    if current and current["state"] == "cooldown" and int(time.time()) < current["updated"] + 60:
+        return result("advisory_wait", experiment=current)
     if current and store.status()["next_at"]<=int(time.time()):
         from .research_operation import execute
         try:
             return result("research_returned",experiment=execute(book,Research(current["id"],OWNER,current["attempt"]+1)))
         except core.Deferred:
-            return result("deferred")
+            return result("deferred", experiment=current)
         except core.Denied:
             return result("held",experiment=current)
     if store.status()["next_at"]<=int(time.time()):
@@ -97,13 +106,75 @@ def operational_step(store, book):
     return result("selection",selection=submit_next(store,book))
 
 
-def operate(store,book,*,cycles=10,interval=60):
-    if type(cycles) is not int or not 1<=cycles<=60 or type(interval) is not int or not 60<=interval<=900:
+def _checkpoint(row):
+    if row is None:
+        return None
+    return {k:row[k] for k in ("id", "state", "owner", "attempt", "updated", "deadline", "digest")}
+
+
+def _wake(last, store, book, interval):
+    """Derive the next condition from durable state. A wake never grants dispatch."""
+    from .engineering import Engineering
+    from .research_operation import MIN_REMAINING
+    from .venture_selection import OWNER, RESEARCH_CRITERION
+
+    now = int(time.time())
+    status = last["status"]
+    current = last.get("experiment")
+    if status == "selection":
+        current = last["selection"]["experiment"]
+    eid = current["id"] if current else last.get("experiment_id")
+
+    def condition(reason, at=None):
+        return dict(reason=reason, at=at, experiment=eid)
+
+    if status == "engineering_hold":
+        if (current and current["state"] == "engineering" and current["owner"] == OWNER
+                and current["criterion"] == RESEARCH_CRITERION and last.get("progressed")):
+            pending = Engineering(book).pending(eid)
+            if (len(pending) == 1 and pending[0]["state"] == "scoped"
+                    and pending[0].get("investigation", {}).get("mismatches") == ["research_operation.py"]):
+                return condition("local_build", now), _checkpoint(current)
+        return condition("engineering_evidence", current["deadline"] if current else None), None
+    if status in ("held", "capability_hold", "recovery_required"):
+        return condition(status), None
+    if current and current["state"] in ("reserved", "cooldown"):
+        if current["owner"] != OWNER:
+            return condition("held"), None
+        ready = store.status()["next_at"]
+        if current["state"] == "cooldown":
+            ready = max(ready, current["updated"] + 60)
+        if ready + MIN_REMAINING > current["deadline"] or now + MIN_REMAINING > current["deadline"]:
+            return condition("expiry", current["deadline"]), None
+        return condition("research_due", max(now, ready)), _checkpoint(current)
+    if status in ("selection", "source_error", "deferred") and current is None:
+        return condition("discovery_due", max(now + interval, store.status()["next_at"])), None
+    return condition("recheck", now + interval), None
+
+
+def operate(store, book, *, cycles=10, interval=60):
+    """Run within the original cycle and sleep budgets. No background worker."""
+    if type(cycles) is not int or not 1 <= cycles <= 60 or type(interval) is not int or not 60 <= interval <= 900:
         raise ValueError("Invalid loop bounds")
+    from .research_operation import MIN_REMAINING
+    remaining = (cycles - 1) * interval
+    expected = None
     for index in range(cycles):
-        last=operational_step(store,book)
-        if last["status"] in ("held","engineering_hold","capability_hold","recovery_required"):
+        last = operational_step(store, book, expected=expected)
+        wake, expected = _wake(last, store, book, interval)
+        if (index + 1 == cycles or wake["at"] is None
+                or wake["reason"] in ("expiry", "engineering_evidence")):
             break
-        if index+1<cycles:
-            time.sleep(interval)
-    return dict(cycles=index+1,last=last,actual_profit_cents=None,commercial_execution_enabled=False)
+        if wake["reason"] == "local_build":
+            continue
+        wait = wake["at"] - int(time.time())
+        if wait <= 0:
+            wait = interval
+            if expected and int(time.time()) + wait > expected["deadline"] - MIN_REMAINING:
+                break
+        if wait > remaining:
+            break
+        time.sleep(wait)
+        remaining -= wait
+    return dict(cycles=index+1, last=last, wake=wake, actual_profit_cents=None,
+                commercial_execution_enabled=False)

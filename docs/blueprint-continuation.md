@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**Next development work is P2.1.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**Next development work is P2.2.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -33,7 +33,7 @@ Exit when unsupported transitions fail closed, earlier evidence remains readable
 
 P2.1 Durable controller. P2.2 Independent Nexus tasks. P2.3 Persistent inference scheduling. P2.4 Four profiles per swarm. P2.5 Evidence-linked handovers. P2.6 Restart recovery. P2.7 Bounded idle scheduling.
 
-Extend existing routing, journal and inference scheduler contracts. The current loop stops on engineering holds. Add event-driven wake-up and deadline handling. Apply ADR-0013 before changing storage. Interrupt both lanes at dispatch and completion. Require one admission per attempt, no duplicate effects, preserved holds and safe restart. Disable new dispatch and restore verified compatible state if recovery fails.
+Extend existing routing, journal and inference scheduler contracts. [P2.1 wake conditions](persistent-operation.md) passed 279 Windows tests. Next isolate independent Nexus investigations from Venture reservations. Apply ADR-0013 before changing storage. Interrupt both lanes at dispatch and completion. Require one admission per attempt, no duplicate effects, preserved holds and safe restart. Disable new dispatch and restore verified compatible state if recovery fails.
 
 ### P3 — Nexus engineering · after P1 and relevant P2 contracts
 
