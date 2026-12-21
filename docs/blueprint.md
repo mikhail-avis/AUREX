@@ -1,10 +1,13 @@
-# ECC blueprint — first AUREX vertical slice
+# AUREX development blueprint
 
 ## Governing amendment — owner accepted 2026-12-22
 Revenue is a metric, not a gate; target AUD 500/month. Reward assessment is advisory, never a development, release or operational gate. Unknown, zero or unverified rewards or missing verification must not block unrelated authorized work. Defer reward infrastructure; prioritize autonomy, dispatch, recovery and Nexus coordination. Require security, reliability, adaptation, authorization and truthful accounting. Fixtures do not prove market results; actual financial results require independent evidence. Supersedes conflicting roadmap and ADR requirements. Other protected gates remain.
 
-## Active architecture amendment — owner accepted 2026-12-21
-Current requirements and next development sequence: [blueprint continuation](blueprint-continuation.md). ADRs 0004–0007 supersede evidence-first commercial selection and add controlled autonomous engineering, authenticated website access and continuous non-protected system evolution. Earlier milestones below are historical evidence, not current release status. Preserve AUREX isolation, single model, 35/65 inference allocation and exclusive development ownership. No platform access or production promotion granted by the amendment.
+## Consolidated architecture adopted 22 December 2026
+
+Follow the [active roadmap](blueprint-continuation.md) and ADRs 0001–0015. Four agents per swarm. Start with P1.1 engineering evidence. Preserve exclusive gateway ownership, isolation and independent acceptance. AUD 0. Production and publication held.
+
+## Historical vertical slice
 
 Baseline: bf46a7e078b5a5533e282f71464a18310e16aff5, recovered and regression tested (41 passes in development container). Native Windows source root C:/AI/AUREX/workspace; installed frameworks reported by owner. No full Git enumeration or remote tests available.
 1. Recover scanner (done: source and bundle verified). Preserve original source/history; new namespace, new DB identity.
