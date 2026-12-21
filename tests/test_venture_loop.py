@@ -32,3 +32,40 @@ class LoopTests(unittest.TestCase):
             self.assertEqual(result["cycles"],1)
             self.assertEqual(result["last"]["experiment"]["id"],row["id"])
             self.assertEqual(result["status"],"held")
+
+    def test_operational_discovery(self):
+        from aurex.venture_loop import operational_step
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            book=Experiments(Registry(root/"hypotheses.sqlite"))
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan",return_value={"observed_leads":0}) as scan:
+                self.assertEqual(operational_step(store,book)["status"],"discovered")
+                scan.assert_called_once_with(store)
+
+    def test_interrupted_discovery_holds(self):
+        from aurex.venture_loop import operational_step
+        import time
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            book=Experiments(Registry(root/"hypotheses.sqlite"))
+            store.claim(int(time.time()))
+            with patch("aurex.capabilities.healthy",return_value=True), patch("aurex.core.scan") as scan:
+                self.assertEqual(operational_step(store,book)["status"],"recovery_required")
+                scan.assert_not_called()
+
+    def test_missing_reward_capability_escalates_once(self):
+        from aurex.venture_loop import operational_step
+        from aurex.venture_selection import OWNER, CRITERION
+        from aurex.engineering import Engineering
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            registry=Registry(root/"hypotheses.sqlite")
+            book=Experiments(registry)
+            row=book.reserve(registry.add("Reward research")["id"],OWNER,CRITERION)
+            first=operational_step(store,book)
+            self.assertEqual(first["status"],"engineering_requested")
+            self.assertEqual(operational_step(store,book)["status"],"engineering_hold")
+            self.assertEqual(len(Engineering(book).pending(row["id"])),1)

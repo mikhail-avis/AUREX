@@ -17,7 +17,7 @@ def _emit(value, code=0):
 
 def main(argv=None, *, state_root=None, transport=None):
     p=argparse.ArgumentParser(description="AUREX read-only development candidate")
-    p.add_argument("operation",choices=("status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next","venture-cycle","venture-loop"))
+    p.add_argument("operation",choices=("status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next","venture-cycle","venture-loop","venture-operate"))
     p.add_argument("--hypothesis")
     p.add_argument("--method")
     p.add_argument("--upfront-cents",type=int)
@@ -46,12 +46,15 @@ def main(argv=None, *, state_root=None, transport=None):
                               "actual_profit_cents":None})
             except (ValueError,RecursionError):
                 return _emit({"status":"blocked","reason":"Invalid hypothesis or estimates"},2)
-        if args.operation in ("venture-cycle","venture-loop"):
+        if args.operation in ("venture-cycle","venture-loop","venture-operate"):
             from .experiments import Experiments
             from .venture_selection import submit_next
             try:
                 store=Store(state)
                 book=Experiments(Registry(root/"hypotheses.sqlite"))
+                if args.operation=="venture-operate":
+                    from .venture_loop import operate
+                    return _emit(operate(store,book))
                 if args.operation=="venture-loop":
                     from .venture_loop import run
                     return _emit(run(store,book,cycles=10))
