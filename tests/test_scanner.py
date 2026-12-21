@@ -31,3 +31,10 @@ class ScannerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             value_opportunity(reward_cents=True,fee_cents=0,upfront_cents=0,
                 other_cost_cents=0,probability_bps=5000,minutes=30,capability_available=True)
+
+    def test_duplicate_provider_identity_rejected(self):
+        item={"id":1,"number":1,"html_url":"https://github.com/example/repo/issues/1",
+            "title":"AUD 50 bounty","state":"open","labels":[{"name":"bounty"}]}
+        with self.assertRaises(SourceError):
+            parse_leads({"items":[item,item],"incomplete_results":False})
+        self.assertEqual(len(parse_leads({"items":[item],"incomplete_results":False})),1)

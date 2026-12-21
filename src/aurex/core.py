@@ -37,6 +37,7 @@ def parse_leads(payload):
     if not isinstance(payload, dict) or payload.get('incomplete_results') is not False or not isinstance(payload.get('items'), list) or len(payload['items']) > 20:
         raise SourceError('Incomplete or malformed source response')
     leads = []
+    seen = set()
     for item in payload['items']:
         if not isinstance(item, dict) or item.get('state') != 'open' or 'pull_request' in item:
             continue
@@ -54,6 +55,9 @@ def parse_leads(payload):
         if len(amounts)==1 and len(re.findall(r'\bAUD\b',title,re.I))==1 and not re.search(r'[$€£]|\b(?:USD|EUR|GBP|CAD|NZD)\b',title,re.I):
             m=amounts[0]; candidate=int(m[1])*100+int((m[2] or '').ljust(2,'0'))
             if 0 < candidate <= 100_000_000: cents=candidate
+        if ident in seen:
+            raise SourceError('Duplicate provider identity in response')
+        seen.add(ident)
         evidence={'provider_id':ident,'url':url,'advertised_aud_cents':cents,'status':'unverified_lead'}
         leads.append({**evidence,'evidence_sha256':_digest(evidence)})
     return leads
