@@ -48,3 +48,22 @@ def rank_opportunities(leads, **assumptions):
         raise ValueError("Duplicate provider identity")
     return sorted(rows,key=lambda r:(not r["eligible_for_review"],
         r["expected_net_cents_per_hour"] is None,-(r["expected_net_cents_per_hour"] or 0),r["provider_id"]))
+
+def assess_store(store, *, now=None, **assumptions):
+    """Read existing observations; stale records cannot become candidates."""
+    import time
+    from .core import Store
+    if type(store) is not Store:
+        raise ValueError("Expected scanner store")
+    now=int(time.time()) if now is None else now
+    if type(now) is not int or now<0:
+        raise ValueError("Invalid assessment clock")
+    leads=store.leads()
+    if any(type(row.get("last_seen")) is not int or row["last_seen"]>now for row in leads):
+        raise ValueError("Invalid observation clock")
+    rows=rank_opportunities([row for row in leads if now-row["last_seen"]<=7*86400],**assumptions)
+    return {"assessments":rows,
+            "review_candidates":[r["provider_id"] for r in rows if r["eligible_for_review"]],
+            "research_required":[{"provider_id":r["provider_id"],"unknown":r["unknown"],
+                                  "reward_verification_required":True} for r in rows],
+            "execution_started":False,"actual_profit_cents":None}

@@ -29,3 +29,18 @@ class AssessmentTests(unittest.TestCase):
         rows=rank_opportunities([lead("AUD 100",2),lead("AUD 200",3),lead("bounty",1)],**args)
         self.assertEqual([r["provider_id"] for r in rows],[3,2,1])
         with self.assertRaises(ValueError): rank_opportunities([lead(),lead()],**args)
+
+    def test_persistent_discovery_projection(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from aurex.core import Store
+        from aurex.assessment import assess_store
+        with TemporaryDirectory() as tmp:
+            store=Store(Path(tmp)/"opportunities.sqlite")
+            store.ingest([lead("AUD 100",2),lead("bounty",1)],100)
+            result=assess_store(store,now=100)
+            self.assertEqual(len(result["assessments"]),2)
+            self.assertEqual(result["review_candidates"],[])
+            self.assertEqual(len(result["research_required"]),2)
+            self.assertEqual(assess_store(store,now=100+8*86400)["assessments"],[])
+            self.assertEqual(len(store.leads()),2)
