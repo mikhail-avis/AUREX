@@ -63,11 +63,19 @@ def checkpointed_graph(path, store: Store, assumptions: dict, **kwargs):
     """
     if type(store) is not Store or "checkpointer" in kwargs:
         raise Denied("Invalid checkpoint adapter arguments")
+    from .workflow import build_graph
+    with _checkpoint_saver(path, store) as saver:
+        yield build_graph(store, assumptions, checkpointer=saver, **kwargs)
+
+
+@contextmanager
+def _checkpoint_saver(path, store):
+    if type(store) is not Store:
+        raise Denied("Invalid checkpoint store")
     if version("langgraph-checkpoint-sqlite") != SAVER_VERSION:
         raise Denied("Unqualified SQLite saver version")
     from langgraph.checkpoint.sqlite import SqliteSaver
     from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-    from .workflow import build_graph
 
     path = Path(path).absolute()
     check_state_path(path)
@@ -96,4 +104,4 @@ def checkpointed_graph(path, store: Store, assumptions: dict, **kwargs):
         serde = JsonPlusSerializer(pickle_fallback=False, allowed_json_modules=[],
                                    allowed_msgpack_modules=[])
         saver = SqliteSaver(conn, serde=serde)
-        yield build_graph(store, assumptions, checkpointer=saver, **kwargs)
+        yield saver

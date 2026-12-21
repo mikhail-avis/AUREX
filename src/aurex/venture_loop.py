@@ -77,6 +77,12 @@ def operational_step(store, book, *, expected=None):
                                   progressed=bool(after and after["id"] == current["id"]))
             except core.Denied:
                 return result("held",experiment=book.recover())
+        if current is None:
+            from .nexus_monitor import inspect
+            try:
+                return result("capability_hold", nexus=inspect(store))
+            except (core.Denied, ImportError):
+                return result("capability_hold", nexus={"state":"unavailable"})
         return result("capability_hold")
     try:
         store.recover_claim()

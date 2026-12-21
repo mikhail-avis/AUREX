@@ -17,7 +17,7 @@ def _emit(value, code=0):
 
 def main(argv=None, *, state_root=None, transport=None):
     p=argparse.ArgumentParser(description="AUREX read-only development candidate")
-    p.add_argument("operation",choices=("status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next","venture-cycle","venture-loop","venture-operate"))
+    p.add_argument("operation",choices=("nexus-investigate","status","leads","scan","checkpoint","hypothesis-add","hypotheses","hypothesis-next","venture-cycle","venture-loop","venture-operate"))
     p.add_argument("--hypothesis")
     p.add_argument("--method")
     p.add_argument("--upfront-cents",type=int)
@@ -31,6 +31,9 @@ def main(argv=None, *, state_root=None, transport=None):
         options=(args.hypothesis,args.method,args.upfront_cents,args.scores)
         if args.operation!="hypothesis-add" and any(v is not None for v in options):
             return _emit({"status":"blocked","reason":"Hypothesis arguments only allowed for hypothesis-add"},2)
+        if args.operation == "nexus-investigate":
+            from .nexus_monitor import inspect
+            return _emit(inspect(Store(state)))
         if args.operation in ("hypothesis-add","hypotheses","hypothesis-next"):
             path=root/"hypotheses.sqlite"
             try:
