@@ -191,6 +191,12 @@ class Engineering:
                     self._dependencies(item, items, now)
                     gate.replay(item, stage, evidence, candidate)
                     _live(row, int(time.time()))
+                elif stage == "resolved":
+                    self._dependencies(item, items, now)
+                    gate.resolution_ready(item)
+                    if not _healthy(item):
+                        raise core.Denied("Deployment unavailable on replay")
+                    _live(row, int(time.time()))
                 return item
             if old == "resolved" and stage == "revoked":
                 pass

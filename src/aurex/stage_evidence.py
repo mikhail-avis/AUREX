@@ -35,7 +35,7 @@ def _source(item):
 def statement(item, stage, artifact):
     """Canonical independent attestation. Constructing a message never admits it."""
     spec = _spec(item)
-    return dict(schema="AUREX/engineering-stage/v3", stage=stage, producer=ROLES[stage],
+    return dict(schema="AUREX/engineering-stage/v4", stage=stage, producer=ROLES[stage],
                 request=_sha(_encode({k: item[k] for k in FIELDS})),
                 cycle=item["cycles"] + int(stage == "scoped"),
                 prior=item["proof"] or item["evidence"], version=spec.version,
@@ -64,6 +64,31 @@ def _verify(message, signature):
         raise core.Denied("Engineering attestation unavailable or invalid") from None
 
 
+def _review(item, data, candidate):
+    records = item.get("attestations", {})
+    require("measured" in records)
+    measured = records["measured"]
+    result = measured["envelope"]["artifact"]
+    candidate_receipt.validate(result, candidate)
+    # The existing machine verifier endorses the builder attribution and signs
+    # the independent review. No identity supplied by an agent grants trust.
+    if item.get("native_build"):
+        require(item["native_build"] == item["receipts"]["built"])
+        builder = "nexus/" + item["candidate"]["recipe"]
+    else:
+        require("built" in records)
+        builder = records["built"]["envelope"]["artifact"].get("builder")
+    require(builder and builder != measured["signer"])
+    checks = dict(file_sha256=build_identity.digest(candidate),
+                  criteria_sha256=_sha(item["criteria"]),
+                  manifest=result["receipt"]["manifest_sha256"],
+                  test_receipt=_sha(_encode(result["receipt"])),
+                  permission=_spec(item).permission, rollback="discard-isolated-candidate")
+    require(data == dict(builder=builder, reviewer=measured["signer"],
+                         build=item["receipts"]["built"], measurement=item["receipts"]["measured"],
+                         checks=checks, security="passed", decision="accepted"))
+
+
 def _validate(stage, data, item, candidate):
     require(type(data) is dict and len(data) <= 8)
     if stage == "scoped":
@@ -71,16 +96,13 @@ def _validate(stage, data, item, candidate):
                 and data["file"] == TARGET and data["objective"] == item["requirements"]
                 and data["acceptance"] == item["criteria"])
     elif stage == "built":
-        require(set(data) == {"file", "size"} and data["file"] == TARGET
+        require(set(data) == {"file", "size", "builder"} and data["file"] == TARGET
+                and type(data["builder"]) is str and re.fullmatch("[a-f0-9]{64}", data["builder"])
                 and type(data["size"]) is int and data["size"] == len(candidate))
     elif stage == "measured":
         candidate_receipt.validate(data, candidate)
     else:
-        require("measured" in item.get("attestations", {}))
-        candidate_receipt.validate(item["attestations"]["measured"]["envelope"]["artifact"], candidate)
-        require(set(data) == {"measurement", "security", "decision"}
-                and data["measurement"] == item["receipts"]["measured"]
-                and data["security"] == "passed" and data["decision"] == "accepted")
+        _review(item, data, candidate)
 
 
 def admit(item, stage, proof, evidence, candidate):
@@ -103,6 +125,10 @@ def admit(item, stage, proof, evidence, candidate):
     message = statement(item, stage, data)
     require(_sha(_encode(message)) == proof)
     signer = _verify(message, envelope["signature"])
+    if stage == "built":
+        require(data["builder"] != signer)
+    if stage == "verified":
+        require(data["reviewer"] == signer)
     if stage == "scoped":
         for field in ("candidate", "investigation", "verified_at", "native_build"):
             item.pop(field, None)
@@ -160,7 +186,8 @@ def resolution_ready(item):
     require("measured" in item.get("attestations", {}))
     installed = build_identity.read_file(build_identity.PACKAGE / TARGET)
     require(build_identity.digest(installed) == dict(_spec(item).sources)[TARGET])
-    candidate_receipt.validate(item["attestations"]["measured"]["envelope"]["artifact"], installed)
+    require("verified" in item["attestations"])
+    _review(item, item["attestations"]["verified"]["envelope"]["artifact"], installed)
     for stage, previous in (("measured", "built"), ("verified", "measured")):
         record = _recheck(item, stage, installed=True)
         require(record["prior"] == item["receipts"].get(previous))

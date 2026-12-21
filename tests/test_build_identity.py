@@ -113,3 +113,15 @@ print(json.dumps([item['candidate'],hashlib.sha256(raw).hexdigest()]))
             with self.assertRaises(core.Denied):
                 fixture.advance(self.queue, self.eid, self.rid, "measured")
         self.assertEqual(self.queue.get(self.eid, self.rid)["state"], "built")
+
+    def test_rejected_build_never_replaces_original_or_reopens(self):
+        item = self.build()
+        self.assertEqual(nexus.candidate(self.book, self.eid, self.rid), self.expected)
+        history = self.book.history(self.eid)
+        self.queue.advance(self.eid, self.rid, "rejected", "b"*64)
+        reopened = Experiments(self.book.registry)
+        with self.assertRaises(core.Denied):
+            nexus.candidate(reopened, self.eid, self.rid)
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(reopened.history(self.eid)[:-1], history)
+        self.assertEqual(Engineering(reopened).get(self.eid, self.rid)["native_build"], item["proof"])

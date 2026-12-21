@@ -74,3 +74,5 @@ Parent 1d2d30a. RED d4dec6a0339c80a889ac8677bcaf0246e7125774981bb550ae11bf163b7e
 Stage v2 binds the recipe code, adapter identities, fixed Python launcher and venv configuration, runtime version, platform and optimisation settings. Installed libraries and the host remain trusted. Recheck inputs across scope, build and replay. Older signed stages remain readable without automatic new credit. The scanner restoration alone was qualified. No code deployment, machine provisioning or live signer. Keep holds on incompatible receipts and preserve the ledger on rollback.
 
 See [P1.3 candidate tests](blueprint-continuation.md#p13-candidate-tests) for the stage v3 contract superseding signed summaries.
+
+[Stage v4](blueprint-continuation.md) supersedes verdict-only review. Live approval remains separate.
