@@ -60,3 +60,29 @@ class VentureSelectionTests(unittest.TestCase):
             now=int(time.time())
             store.ingest(parse_leads({"incomplete_results":False,"items":[{"id":3,"number":3,"state":"open","html_url":"https://github.com/example/project/issues/3","title":"Help wanted","labels":[{"name":"bounty"}]}]}),now,token=store.claim(now))
             self.assertEqual(submit_next(store,book)["status"],"reserved")
+
+    def test_selected_unknown_reward_dispatches_after_cooldown(self):
+        from unittest.mock import patch
+        from aurex.venture_loop import operational_step
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            store=Store(root/"opportunities.sqlite")
+            book=Experiments(Registry(root/"hypotheses.sqlite"))
+            now=int(time.time())
+            leads=parse_leads({"incomplete_results":False,"items":[{"id":4,"number":4,"state":"open","html_url":"https://github.com/example/project/issues/4","title":"Help wanted","labels":[{"name":"bounty"}]}]})
+            store.ingest(leads,now,token=store.claim(now))
+            with patch("aurex.capabilities.healthy",return_value=True):
+                first=operational_step(store,book)
+                self.assertEqual(first["status"],"selection")
+                row=first["selection"]["experiment"]
+                self.assertGreater(row["deadline"],now+960)
+                self.assertEqual(operational_step(store,book)["status"],"advisory_wait")
+                with store.db() as db:
+                    db.execute("UPDATE scan_state SET next_at=0")
+                receipt=dict(new_leads=0,observed_leads=0,classification="unverified_leads",actual_profit_cents=None)
+                with patch("aurex.core.scan",return_value=receipt) as scan:
+                    result=operational_step(store,book)
+                self.assertEqual(result["status"],"research_returned")
+                self.assertEqual(result["experiment"]["state"],"completed")
+                scan.assert_called_once()
+            self.assertEqual(book.history(row["id"])[-1]["state"],"completed")
