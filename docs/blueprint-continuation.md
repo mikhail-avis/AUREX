@@ -51,3 +51,9 @@ tests/test_reconciliation.py SHA256 9e9d866f6b22f1ae4f7c63ab939cc88943daecd0d00d
 src/aurex/experiments.py SHA256 7f609c3b39d3a18546577e4bb08ede850b29fdf6de6245f9f16b19c46ee6fa9b
 src/aurex/research_operation.py SHA256 364e54c00a58a992d5cdd1550510d96e3da38a0843ab0be34dea87997732f778
 Windows fixed suite passed 158/158 including eight new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest e292293a778b9c3470b932cc273cdacd5efbb4de58039d55ef0263d3a7d6cb2e. No live commerce or publication.
+
+## Experiment accounting projection
+Parent 450157c15a84c4c4cdfd4d91338063d1a9502ee0. Read-only accounting.report requires an existing experiment and AUD. Integer cents, existing Valuer assumptions, rounding residual allocated to costs. Caller estimates cannot supply actuals. Synthetic disjoint settlements test arithmetic and duplicate rejection only. No trusted payment adapter is present. Actuals stay unknown until independent evidence of finality, completeness, fees, costs and exclusive allocation is available. No commercial or spending authority. Nexus engineering requests remain outstanding.
+tests/test_accounting.py SHA256 c652c1c887ba104c1de4972f8dc2e007d962ecec2720cd9a1b70513b73328b36
+src/aurex/accounting.py SHA256 f25517d5339775454a28d77962d2d226cf70b324e0b05c135a9cbe36cec1c9f5
+Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no failures, errors, skips, expected failures or unexpected successes. One-use approval consumed, unsandboxed, no quarantine observed. Manifest 106f091cdd6f97d8242fe7bd090f7a97c953ff83e5e9d60359f36e235edc87f6.
