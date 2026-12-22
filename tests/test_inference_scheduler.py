@@ -48,3 +48,107 @@ class SchedulerTests(unittest.TestCase):
         for _ in range(3):
             r=s.take();order.append(r.ident);s.complete(r,10,1,1)
         self.assertEqual(order[-1],"normal")
+
+    def test_persistent_pending_survives_restart(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            request=Request("restart-nexus","nexus","fixture",8)
+            first=Scheduler(state_path=path)
+            first.put(request)
+            second=Scheduler(state_path=path)
+            self.assertEqual(second.take(),request)
+
+    def test_persistent_duplicate_pending_rejected_after_restart(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            request=Request("duplicate-venture","venture","fixture",8)
+            Scheduler(state_path=path).put(request)
+            second=Scheduler(state_path=path)
+            with self.assertRaises(QueueRejected):
+                second.put(request)
+            self.assertEqual(second.take(),request)
+
+    def test_persistent_completed_identity_rejected_after_restart(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            request=Request("completed-nexus","nexus","fixture",8)
+            first=Scheduler(state_path=path)
+            first.put(request)
+            first.complete(first.take(),100,1,1)
+            second=Scheduler(state_path=path)
+            with self.assertRaises(QueueRejected):
+                second.put(request)
+            self.assertEqual(second.metrics()["nexus"]["completed"],1)
+
+    def test_persistent_concurrent_claim_is_exclusive(self):
+        import tempfile
+        from pathlib import Path
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            a,b=Scheduler(state_path=path),Scheduler(state_path=path)
+            request=Request("exclusive","nexus","fixture",8)
+            a.put(request)
+            barrier=Barrier(2)
+            def claim(s):
+                barrier.wait(timeout=5)
+                try:
+                    return s.take()
+                except QueueRejected:
+                    return None
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results=list(pool.map(claim,(a,b)))
+            self.assertEqual(results.count(request),1)
+            self.assertEqual(results.count(None),1)
+
+    def test_persistent_interrupted_claim_not_replayed(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            first=Scheduler(state_path=path)
+            request=Request("interrupted","venture","fixture",8)
+            first.put(request)
+            first.take()
+            second=Scheduler(state_path=path)
+            with self.assertRaises(QueueRejected):
+                second.take()
+            with self.assertRaises(QueueRejected):
+                second.complete(request,100,1,1)
+
+    def test_persistent_invalid_accounting_rejected(self):
+        import tempfile
+        import sqlite3
+        import json
+        from contextlib import closing
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            Scheduler(state_path=path)
+            with closing(sqlite3.connect(path)) as db, db:
+                raw=db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0]
+                value=json.loads(raw)
+                value["data"]["nexus"]["completed"]=-1
+                db.execute("UPDATE scheduler_fixture_v1 SET payload=?",(json.dumps(value),))
+            with self.assertRaises(QueueRejected):
+                Scheduler(state_path=path)
+
+    def test_persistent_duplicate_completion_rejected(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            first=Scheduler(state_path=path)
+            request=Request("once","venture","fixture",8)
+            first.put(request)
+            first.complete(first.take(),100,1,1)
+            with self.assertRaises(QueueRejected):
+                first.complete(request,100,1,1)
+            self.assertEqual(Scheduler(state_path=path).metrics()["venture"]["service_ns"],100)
