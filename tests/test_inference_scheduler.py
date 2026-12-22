@@ -215,3 +215,30 @@ class SchedulerTests(unittest.TestCase):
             for _ in range(2):
                 s.complete(s.take(),100,1,1)
             self.assertEqual(sum(d["completed"] for d in s.metrics().values()),2)
+
+    def test_persistent_payload_limit(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            s=Scheduler(state_path=path,payload_limit=4096)
+            first=Request("first","nexus","a"*2000,8)
+            s.put(first)
+            with self.assertRaises(QueueRejected):
+                s.put(Request("second","venture","b"*2000,8))
+            reopened=Scheduler(state_path=path,payload_limit=4096)
+            self.assertEqual(reopened.take(),first)
+            reopened.complete(first,100,1,1)
+            reopened.put(Request("second","venture","b"*2000,8))
+
+    def test_persistent_invalid_completion_status(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            s=Scheduler(state_path=Path(tmp)/"scheduler.sqlite")
+            s.put(Request("status","nexus","fixture",8))
+            request=s.take()
+            with self.assertRaises(QueueRejected):
+                s.complete(request,100,1,1,success="false")
+            s.complete(request,100,1,1,success=False)
+            self.assertEqual(s.metrics()["nexus"]["rejected"],1)

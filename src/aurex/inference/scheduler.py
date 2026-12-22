@@ -30,11 +30,14 @@ class Request:
             raise QueueRejected("Invalid bounded inference request")
 
 class Scheduler:
-    def __init__(self,capacity=64,*,state_path=None,history_limit=10000):
+    def __init__(self,capacity=64,*,state_path=None,history_limit=10000,payload_limit=16*1024*1024):
         if type(capacity) is not int or not 1<=capacity<=256:
             raise QueueRejected("Invalid queue capacity")
         if type(history_limit) is not int or not 1<=history_limit<=100000:
             raise QueueRejected("Invalid persistent identity budget")
+        if type(payload_limit) is not int or not 4096<=payload_limit<=64*1024*1024:
+            raise QueueRejected("Invalid persistent payload limit")
+        self.payload_limit=payload_limit
         self.history_limit=history_limit
         self.capacity=capacity
         self.lock=threading.RLock()
@@ -54,12 +57,15 @@ class Scheduler:
                 pass
 
     def _snapshot(self):
-        return json.dumps(dict(capacity=self.capacity,
+        raw=json.dumps(dict(capacity=self.capacity,
             queues={s:[[asdict(r),t] for r,t in q] for s,q in self.queues.items()},
             active=[asdict(self.active[0]),*self.active[1:]] if self.active else None,
             debt=self.debt,contended=self.contended,critical_streak=self.critical_streak,
             nexus_critical_streak=self.nexus_critical_streak,data=self.data,
             finished=sorted(self.finished)),separators=(",",":"))
+        if len(raw)>self.payload_limit:
+            raise QueueRejected("Persistent payload budget exhausted")
+        return raw
 
     def _restore(self,raw):
         def require(condition):
@@ -76,6 +82,7 @@ class Scheduler:
                 result[k]=val
             return result
         try:
+            require(type(raw) is str and len(raw.encode('utf-8'))<=self.payload_limit)
             v=json.loads(raw,object_pairs_hook=unique_pairs)
             require(exact(v,("capacity","queues","active","debt","contended",
                 "critical_streak","nexus_critical_streak","data","finished")))
@@ -142,6 +149,9 @@ class Scheduler:
                     raise QueueRejected("Unknown scheduler store")
                 if db.execute("PRAGMA table_info(scheduler_fixture_v1)").fetchall()!=[(0,"id","INTEGER",0,None,1),(1,"payload","TEXT",1,None,0)]:
                     raise QueueRejected("Unknown scheduler schema")
+                sizes=db.execute("SELECT id,length(CAST(payload AS BLOB)) FROM scheduler_fixture_v1 LIMIT 2").fetchall()
+                if len(sizes)!=1 or sizes[0][0]!=1 or sizes[0][1]>self.payload_limit:
+                    raise QueueRejected("Invalid persistent payload size")
                 rows=db.execute("SELECT id,payload FROM scheduler_fixture_v1").fetchall()
                 if len(rows)!=1 or rows[0][0]!=1:
                     raise QueueRejected("Invalid scheduler state")
@@ -201,7 +211,7 @@ class Scheduler:
         with self._transaction():
             if not self.active or self.active[0]!=request or not self.claim_owned:
                 raise QueueRejected("Completion does not match active request")
-            if any(type(v) is not int or v<0 for v in (service_ns,input_tokens,output_tokens)):
+            if type(success) is not bool or any(type(v) is not int or v<0 for v in (service_ns,input_tokens,output_tokens)):
                 raise QueueRejected("Invalid measured usage")
             _,wait,both=self.active
             s=request.swarm
