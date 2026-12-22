@@ -184,3 +184,34 @@ class SchedulerTests(unittest.TestCase):
                         Scheduler(state_path=path)
                     with closing(sqlite3.connect(path)) as db:
                         self.assertEqual(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0],raw)
+
+    def test_persistent_identity_budget_fails_closed(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            s=Scheduler(state_path=path,history_limit=2)
+            for ident in ("one","two"):
+                s.put(Request(ident,"venture","fixture",8))
+                s.complete(s.take(),100,1,1)
+            reopened=Scheduler(state_path=path,history_limit=2)
+            for ident in ("one","three"):
+                with self.assertRaises(QueueRejected):
+                    reopened.put(Request(ident,"venture","fixture",8))
+            self.assertEqual(reopened.metrics()["venture"]["completed"],2)
+            with self.assertRaises(QueueRejected):
+                Scheduler(state_path=path,history_limit=1)
+
+    def test_persistent_identity_budget_reserves_pending_slots(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"scheduler.sqlite"
+            s=Scheduler(state_path=path,history_limit=2)
+            s.put(Request("one","nexus","fixture",8))
+            s.put(Request("two","venture","fixture",8))
+            with self.assertRaises(QueueRejected):
+                s.put(Request("three","venture","fixture",8))
+            for _ in range(2):
+                s.complete(s.take(),100,1,1)
+            self.assertEqual(sum(d["completed"] for d in s.metrics().values()),2)

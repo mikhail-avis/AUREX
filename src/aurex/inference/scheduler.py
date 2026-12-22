@@ -30,9 +30,12 @@ class Request:
             raise QueueRejected("Invalid bounded inference request")
 
 class Scheduler:
-    def __init__(self,capacity=64,*,state_path=None):
+    def __init__(self,capacity=64,*,state_path=None,history_limit=10000):
         if type(capacity) is not int or not 1<=capacity<=256:
             raise QueueRejected("Invalid queue capacity")
+        if type(history_limit) is not int or not 1<=history_limit<=100000:
+            raise QueueRejected("Invalid persistent identity budget")
+        self.history_limit=history_limit
         self.capacity=capacity
         self.lock=threading.RLock()
         self.queues={s:deque() for s in SWARMS}
@@ -104,6 +107,7 @@ class Scheduler:
             require(exact(data,SWARMS) and all(exact(d,fields) and all(uint(n) for n in d.values()) for d in data.values()))
             finished=v["finished"]
             require(type(finished) is list and all(type(i) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,64}",i) for i in finished))
+            require(len(finished)+len(ids)<=self.history_limit)
             require(len(finished)==len(set(finished)) and not set(ids).intersection(finished))
             require(len(finished)==sum(d["completed"]+d["rejected"] for d in data.values()))
         except (TypeError,KeyError,ValueError,OverflowError,RecursionError) as exc:
@@ -159,6 +163,8 @@ class Scheduler:
             if self.active: pending.append(self.active[0].ident)
             if len(pending)>=self.capacity or request.ident in pending or request.ident in self.finished:
                 raise QueueRejected("Queue full or duplicate request")
+            if self.state_path is not None and len(self.finished)+len(pending)>=self.history_limit:
+                raise QueueRejected("Persistent identity budget exhausted")
             self.queues[request.swarm].append((request,time.monotonic_ns()))
 
     def take(self):
