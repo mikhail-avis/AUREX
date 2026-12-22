@@ -59,22 +59,63 @@ class Scheduler:
             finished=sorted(self.finished)),separators=(",",":"))
 
     def _restore(self,raw):
-        v=json.loads(raw)
-        if v["capacity"]!=self.capacity:
-            raise QueueRejected("Persistent capacity mismatch")
-        self.queues={s:deque((Request(**r),t) for r,t in v["queues"][s]) for s in SWARMS}
-        a=v["active"]
-        self.active=(Request(**a[0]),a[1],a[2]) if a else None
+        def require(condition):
+            if not condition:
+                raise QueueRejected("Invalid persistent scheduler state")
+        def uint(n):
+            return type(n) is int and n>=0
+        def exact(obj,keys):
+            return type(obj) is dict and set(obj)==set(keys)
+        def unique_pairs(pairs):
+            result={}
+            for k,val in pairs:
+                require(k not in result)
+                result[k]=val
+            return result
+        try:
+            v=json.loads(raw,object_pairs_hook=unique_pairs)
+            require(exact(v,("capacity","queues","active","debt","contended",
+                "critical_streak","nexus_critical_streak","data","finished")))
+            require(type(v["capacity"]) is int and v["capacity"]==self.capacity)
+            require(exact(v["queues"],SWARMS))
+            queues={s:deque() for s in SWARMS}
+            ids=[]
+            for s in SWARMS:
+                require(type(v["queues"][s]) is list and len(v["queues"][s])<=self.capacity)
+                for entry in v["queues"][s]:
+                    require(type(entry) is list and len(entry)==2 and uint(entry[1]))
+                    r=Request(**entry[0])
+                    require(r.swarm==s)
+                    queues[s].append((r,entry[1]))
+                    ids.append(r.ident)
+            a=v["active"]
+            active=None
+            if a is not None:
+                require(type(a) is list and len(a)==3 and uint(a[1]) and type(a[2]) is bool)
+                active=(Request(**a[0]),a[1],a[2])
+                ids.append(active[0].ident)
+            require(len(ids)<=self.capacity and len(ids)==len(set(ids)))
+            require(exact(v["debt"],SWARMS) and all(uint(n) for n in v["debt"].values()))
+            require(type(v["contended"]) is bool)
+            require(uint(v["critical_streak"]) and v["critical_streak"]<=2)
+            require(uint(v["nexus_critical_streak"]))
+            data=v["data"]
+            fields=("completed","rejected","service_ns","input_tokens","output_tokens","queue_wait_ns")
+            require(exact(data,SWARMS) and all(exact(d,fields) and all(uint(n) for n in d.values()) for d in data.values()))
+            finished=v["finished"]
+            require(type(finished) is list and all(type(i) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,64}",i) for i in finished))
+            require(len(finished)==len(set(finished)) and not set(ids).intersection(finished))
+            require(len(finished)==sum(d["completed"]+d["rejected"] for d in data.values()))
+        except (TypeError,KeyError,ValueError,OverflowError,RecursionError) as exc:
+            raise QueueRejected("Invalid persistent scheduler state") from exc
+        self.queues=queues
+        self.active=active
         self.debt=v["debt"]
         self.contended=v["contended"]
         self.critical_streak=v["critical_streak"]
         self.nexus_critical_streak=v["nexus_critical_streak"]
-        data=v["data"]
-        fields={"completed","rejected","service_ns","input_tokens","output_tokens","queue_wait_ns"}
-        if type(data) is not dict or set(data)!=set(SWARMS) or any(type(d) is not dict or set(d)!=fields or any(type(n) is not int or n<0 for n in d.values()) for d in data.values()):
-            raise QueueRejected("Invalid persistent accounting")
         self.data=data
-        self.finished=set(v["finished"])
+        self.finished=set(finished)
 
     @contextmanager
     def _transaction(self,initialize=False):

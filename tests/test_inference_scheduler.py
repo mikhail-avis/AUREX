@@ -152,3 +152,35 @@ class SchedulerTests(unittest.TestCase):
             with self.assertRaises(QueueRejected):
                 first.complete(request,100,1,1)
             self.assertEqual(Scheduler(state_path=path).metrics()["venture"]["service_ns"],100)
+
+    def test_persistent_invalid_state_rejected(self):
+        import tempfile
+        import sqlite3
+        import json
+        from contextlib import closing
+        from pathlib import Path
+        mutations=(
+            lambda v: v.update(contended=1),
+            lambda v: v["debt"].update(nexus=-1),
+            lambda v: v.update(critical_streak=-1),
+            lambda v: v.update(finished=["ghost"]),
+            lambda v: v["queues"]["venture"].append(
+                [dict(ident="wrong",swarm="nexus",prompt="fixture",output=8,critical=False),0]),
+            lambda v: v.update(capacity=True),
+            lambda v: v["queues"]["nexus"].extend(
+                [[dict(ident="same",swarm="nexus",prompt="fixture",output=8,critical=False),0]]*2),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutations.index(mutate)):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path=Path(tmp)/"scheduler.sqlite"
+                    Scheduler(state_path=path)
+                    with closing(sqlite3.connect(path)) as db, db:
+                        value=json.loads(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0])
+                        mutate(value)
+                        raw=json.dumps(value)
+                        db.execute("UPDATE scheduler_fixture_v1 SET payload=?",(raw,))
+                    with self.assertRaises(QueueRejected):
+                        Scheduler(state_path=path)
+                    with closing(sqlite3.connect(path)) as db:
+                        self.assertEqual(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0],raw)
