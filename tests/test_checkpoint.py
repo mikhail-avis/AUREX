@@ -76,3 +76,29 @@ class CheckpointTests(unittest.TestCase):
             graph.invoke({},self.config)
             unused={"configurable":{"thread_id":str(uuid4())}}
             self.assertEqual(graph.get_state(unused).values,{})
+
+
+    def test_bounded_checkpoint_benchmark(self):
+        """Measure real synchronous graph checkpoint and read-only reopen."""
+        import time
+        import json
+        import httpx
+        samples=[]
+        for i in range(3):
+            cp=self.root/("bench-"+str(i)+".sqlite")
+            store=Store(self.root/("scan-"+str(i)+".sqlite"))
+            config={"configurable":{"thread_id":str(uuid4())}}
+            start=time.perf_counter_ns()
+            with checkpointed_graph(cp,store,{},transport=source([fixture()]),now=1000) as graph:
+                graph.invoke({},config,durability="sync")
+            write_ns=time.perf_counter_ns()-start
+            def unexpected(request):
+                self.fail("Checkpoint benchmark contacted provider on reopen")
+            start=time.perf_counter_ns()
+            with checkpointed_graph(cp,Store(store.path),{},
+                    transport=httpx.MockTransport(unexpected),now=1001) as graph:
+                restored=graph.get_state(config)
+                self.assertEqual(restored.values["status"],"needs_evidence")
+                self.assertEqual(restored.next,())
+            samples.append(dict(write_ns=write_ns,reopen_ns=time.perf_counter_ns()-start))
+        print("AUREX_CHECKPOINT_BENCHMARK "+json.dumps(samples,sort_keys=True),flush=True)

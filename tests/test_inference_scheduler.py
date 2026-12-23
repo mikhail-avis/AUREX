@@ -266,3 +266,42 @@ class SchedulerTests(unittest.TestCase):
                     Scheduler(state_path=path)
                 with closing(sqlite3.connect(path)) as db:
                     self.assertEqual(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0],raw)
+
+
+    def test_bounded_scheduler_benchmark(self):
+        """Offline comparative timing; no model, network or operational state."""
+        import tempfile
+        import time
+        import json
+        from pathlib import Path
+        results={}
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode in ("memory","sqlite"):
+                samples=[]
+                for repeat in range(3):
+                    path=Path(tmp)/("bench-"+str(repeat)+".sqlite") if mode=="sqlite" else None
+                    q=Scheduler(capacity=100,state_path=path)
+                    start=time.perf_counter_ns()
+                    for i in range(50):
+                        for swarm in ("nexus","venture"):
+                            q.put(Request(swarm+str(i),swarm,"fixture",8))
+                    latencies=[]
+                    seen=set()
+                    for i in range(60):
+                        before=time.perf_counter_ns()
+                        req=q.take()
+                        self.assertNotIn(req.ident,seen)
+                        seen.add(req.ident)
+                        q.complete(req,100,1,1)
+                        latencies.append(time.perf_counter_ns()-before)
+                    if path is not None:
+                        q=Scheduler(capacity=100,state_path=path)
+                    metrics=q.metrics()
+                    self.assertEqual(metrics["nexus"]["completed"],21)
+                    self.assertEqual(metrics["venture"]["completed"],39)
+                    self.assertEqual(sum(v["queued"] for v in metrics.values()),40)
+                    samples.append(dict(elapsed_ns=time.perf_counter_ns()-start,
+                        median_dispatch_ns=sorted(latencies)[30],
+                        p95_dispatch_ns=sorted(latencies)[56]))
+                results[mode]=samples
+        print("AUREX_SCHEDULER_BENCHMARK "+json.dumps(results,sort_keys=True),flush=True)
