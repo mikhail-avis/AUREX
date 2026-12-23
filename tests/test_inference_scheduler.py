@@ -242,3 +242,27 @@ class SchedulerTests(unittest.TestCase):
                 s.complete(request,100,1,1,success="false")
             s.complete(request,100,1,1,success=False)
             self.assertEqual(s.metrics()["nexus"]["rejected"],1)
+
+    def test_persistent_missing_request_fields_rejected(self):
+        import tempfile
+        import sqlite3
+        import json
+        from contextlib import closing
+        from pathlib import Path
+        for active in (False, True):
+            with self.subTest(active=active), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"scheduler.sqlite"
+                s=Scheduler(state_path=path)
+                s.put(Request("strict","nexus","fixture",8))
+                if active:
+                    s.take()
+                with closing(sqlite3.connect(path)) as db, db:
+                    value=json.loads(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0])
+                    entry=value["active"] if active else value["queues"]["nexus"][0]
+                    del entry[0]["critical"]
+                    raw=json.dumps(value)
+                    db.execute("UPDATE scheduler_fixture_v1 SET payload=?",(raw,))
+                with self.assertRaises(QueueRejected):
+                    Scheduler(state_path=path)
+                with closing(sqlite3.connect(path)) as db:
+                    self.assertEqual(db.execute("SELECT payload FROM scheduler_fixture_v1").fetchone()[0],raw)

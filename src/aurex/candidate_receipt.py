@@ -9,6 +9,7 @@ from .engineering import _encode, _sha
 
 TARGET = "src/aurex/research_operation.py"
 ROOT = Path(__file__).parents[2]
+SNAPSHOT_FILE_LIMIT = 262144
 RESULT_FIELDS = {"status", "exit_code", "tests_run", "failures", "errors", "skipped",
                  "expected_failures", "unexpected_successes", "manifest_sha256",
                  "approval_consumed", "sandboxed", "ownership_generation"}
@@ -47,7 +48,7 @@ def manifest(candidate):
                 rel = path.relative_to(ROOT).as_posix()
                 require(rel.casefold() not in seen and len(files) < 160)
                 seen.add(rel.casefold())
-                data = build.read_file(path)
+                data = build.read_file(path, SNAPSHOT_FILE_LIMIT)
                 if rel == TARGET:
                     data = candidate
                 total += len(data)

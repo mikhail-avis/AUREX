@@ -94,6 +94,7 @@ class Scheduler:
                 require(type(v["queues"][s]) is list and len(v["queues"][s])<=self.capacity)
                 for entry in v["queues"][s]:
                     require(type(entry) is list and len(entry)==2 and uint(entry[1]))
+                    require(exact(entry[0],("ident","swarm","prompt","output","critical")))
                     r=Request(**entry[0])
                     require(r.swarm==s)
                     queues[s].append((r,entry[1]))
@@ -102,6 +103,7 @@ class Scheduler:
             active=None
             if a is not None:
                 require(type(a) is list and len(a)==3 and uint(a[1]) and type(a[2]) is bool)
+                require(exact(a[0],("ident","swarm","prompt","output","critical")))
                 active=(Request(**a[0]),a[1],a[2])
                 ids.append(active[0].ident)
             require(len(ids)<=self.capacity and len(ids)==len(set(ids)))

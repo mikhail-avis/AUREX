@@ -64,3 +64,19 @@ class ReceiptTests(unittest.TestCase):
             test.write_bytes(b"# one")
             with patch.object(build_identity, "environment", return_value={"interpreter":"other"}):
                 self.assertNotEqual(receipts.manifest(self.fixture.data), original)
+
+    def test_snapshot_file_bound_matches_gateway(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(receipts, "ROOT", Path(tmp)):
+            target = Path(tmp) / receipts.TARGET
+            target.parent.mkdir(parents=True)
+            target.with_name("__init__.py").write_bytes(b"# package")
+            target.write_bytes(b"# original")
+            test = Path(tmp) / "tests" / "test_large.py"
+            test.parent.mkdir()
+            test.write_bytes(b"#" * 12001)
+            first = receipts.manifest(self.fixture.data)
+            test.write_bytes(b"#" * 262144)
+            self.assertNotEqual(first, receipts.manifest(self.fixture.data))
+            test.write_bytes(b"#" * 262145)
+            with self.assertRaises(core.Denied):
+                receipts.manifest(self.fixture.data)
