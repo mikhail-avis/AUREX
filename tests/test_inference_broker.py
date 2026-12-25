@@ -106,3 +106,20 @@ class BrokerTests(unittest.TestCase):
         self.assertEqual(results[0].status,"completed")
         self.assertEqual(self.b.run_next().status,"completed")
         self.assertEqual(self.k.calls,2)
+
+    def test_completion_failure_holds_broker_after_generation(self):
+        from unittest.mock import patch
+        from aurex.inference.scheduler import QueueRejected
+
+        self.add()
+        self.add("b")
+        with patch.object(self.b.scheduler, "complete", side_effect=QueueRejected("write failed")):
+            with self.assertRaisesRegex(QueueRejected, "write failed"):
+                self.b.run_next()
+
+        self.assertEqual(self.k.calls, 1)
+        self.assertIsNone(self.b.calibration)
+        self.assertIsNone(self.b.run_next())
+        self.assertEqual(self.k.calls, 1)
+        self.assertEqual(self.b.scheduler.metrics()["venture"]["queued"], 1)
+        self.assertEqual(self.b.scheduler.metrics()["venture"]["completed"], 0)

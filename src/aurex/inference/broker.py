@@ -156,7 +156,14 @@ class Broker:
                 raise
             finally:
                 elapsed=max(0,time.monotonic_ns()-started)
-                self.scheduler.complete(req,elapsed,inp,out,success=status=="completed")
+                try:
+                    self.scheduler.complete(req,elapsed,inp,out,success=status=="completed")
+                except BaseException:
+                    # The backend may already have run. Never dispatch more work on
+                    # this broker until its durable completion is reconciled.
+                    self.calibration=None
+                    self._blocked=True
+                    raise
             return Result(req.ident,status,text if status=="completed" else None,
                           inp if status=="completed" else None,out if status=="completed" else None,elapsed)
         finally:
