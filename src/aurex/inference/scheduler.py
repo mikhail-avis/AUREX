@@ -131,7 +131,7 @@ class Scheduler:
         self.finished=set(finished)
 
     @contextmanager
-    def _transaction(self,initialize=False):
+    def _transaction(self,initialize=False,*,read_only=False):
         # Isolated candidate store only; no operational migration or broker adoption.
         with self.lock:
             if self.state_path is None:
@@ -142,7 +142,8 @@ class Scheduler:
             try:
                 db.execute("PRAGMA trusted_schema=OFF")
                 db.execute("PRAGMA synchronous=FULL")
-                db.execute("BEGIN IMMEDIATE")
+                if read_only: db.execute("PRAGMA query_only=ON")
+                db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
                 tables=db.execute("SELECT name,type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchall()
                 if not tables and initialize:
                     db.execute("CREATE TABLE scheduler_fixture_v1 (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
@@ -159,7 +160,7 @@ class Scheduler:
                     raise QueueRejected("Invalid scheduler state")
                 self._restore(rows[0][1])
                 yield
-                db.execute("UPDATE scheduler_fixture_v1 SET payload=? WHERE id=1",(self._snapshot(),))
+                if not read_only: db.execute("UPDATE scheduler_fixture_v1 SET payload=? WHERE id=1",(self._snapshot(),))
                 db.commit()
             except BaseException:
                 self.claim_owned=owned
@@ -230,5 +231,5 @@ class Scheduler:
             self.claim_owned=False
 
     def metrics(self):
-        with self._transaction():
+        with self._transaction(read_only=True):
             return {s:{**self.data[s],"queued":len(self.queues[s]),"weight":WEIGHTS[s]} for s in SWARMS}
