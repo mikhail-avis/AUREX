@@ -44,3 +44,10 @@ Windows fixed suite passed 165/165 including seven new offline tests. Exit 0, no
 [Nexus](nexus-engineering.md) 178/178. [Registry](capabilities.md) 190/190, live trust gated. [Synthetic web sessions](browser-fixture.md) 201/201, manifest b9b5f131d602a7376b2d65c970261760b3ad7534e3955bf949d2af16e4765d19. No live access.
 Scanner 1.0.3 Windows 239/239. Native exit, offline resume. [Nexus audit and continuation](nexus-engineering.md#scanner-integrity-investigation).
 7ca2b2216d9120f0f9f0b6fd2b2e1f1ab0777a04253cf194015826655397f18e
+
+## Development executor recovery (26 December 2026)
+
+- Baseline `8abf7e0c6cb35eb7dc45d9a50cab0cb3a3505c2e` remains the last independently verified development commit before this recovery. P2.3 acceptance remains open; P2.4 remains gated.
+- Held transaction `2768e7042bae` was explicitly abandoned after local owner approval. Its original failed native test receipt and claims were retained; both hold markers were archived. This is not a test pass. The two uncommitted roadmap edits were backed up and restored to the baseline to obtain a clean working tree.
+- The prior native suite stopped at the Chromium version phase. After the reboot, the pinned executable reported the expected `161.0.8219.4`; this is a version probe, not a regression pass. This documentation-only transaction exercises the existing authorized Windows regression and receipt path without changing the protected test.
+- Omega has not been authorized as a direct writer. Production remains held. No spend or deployment.
