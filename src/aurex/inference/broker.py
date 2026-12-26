@@ -83,7 +83,7 @@ class Broker:
             self.journal.begin_calibration(ident,self.owner.session)
             try:
                 for i,prompt in enumerate(("AUREX qualification.","AUREX native token qualification: 0123456789.",
-                           "AUREX Unicode qualification: café, 東京, 0123456789.\nLine two.")):
+                           "AUREX Unicode qualification: caf�, ??, 0123456789.\nLine two.")):
                     before=self._idle()
                     counted=self.backend.count(prompt)
                     if counted+65>context: raise AdmissionRejected("Calibration prompt exceeds conservative limit")
@@ -135,13 +135,9 @@ class Broker:
                     or after.input_tokens+after.output_tokens>context or admitted.reserved>context):
                     raise BackendError("Native context calibration drift")
                 inp,out=after.input_tokens,after.output_tokens
-                self.journal.finish(req.ident,self.owner.session)
-                begun=False
                 status="completed"
             except AdmissionRejected:
-                if begun:
-                    self.journal.finish(req.ident,self.owner.session)
-                    begun=False
+                pass  # Account for the rejected request before releasing the journal.
             except Exception:
                 self.calibration=None
                 self._blocked=True
@@ -161,6 +157,15 @@ class Broker:
                 except BaseException:
                     # The backend may already have run. Never dispatch more work on
                     # this broker until its durable completion is reconciled.
+                    self.calibration=None
+                    self._blocked=True
+                    raise
+            if begun and status in ("completed","rejected"):
+                # Keep the durable journal closed to dispatch until the scheduler
+                # has committed the request outcome and its usage together.
+                try:
+                    self.journal.finish(req.ident,self.owner.session)
+                except BaseException:
                     self.calibration=None
                     self._blocked=True
                     raise

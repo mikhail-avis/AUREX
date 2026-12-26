@@ -123,3 +123,75 @@ class BrokerTests(unittest.TestCase):
         self.assertEqual(self.k.calls, 1)
         self.assertEqual(self.b.scheduler.metrics()["venture"]["queued"], 1)
         self.assertEqual(self.b.scheduler.metrics()["venture"]["completed"], 0)
+
+    def test_persistent_completion_precedes_journal_ready_at_crash(self):
+        import os
+        import subprocess
+        import sys
+        from aurex.inference.scheduler import QueueRejected, Scheduler
+
+        root=self.j.path.parent
+        child=r"""
+import os, sys
+from pathlib import Path
+from test_inference_broker import BackendFixture, OwnerFixture
+from aurex.inference.admission import Calibration
+from aurex.inference.broker import Broker
+from aurex.inference.recovery import Journal
+from aurex.inference.scheduler import Request, Scheduler
+
+class CrashAfterFinish(Journal):
+    def finish(self,*args):
+        super().finish(*args)
+        os._exit(73)
+
+root=Path(sys.argv[1])
+broker=Broker(OwnerFixture(),BackendFixture(),CrashAfterFinish(root/"journal.sqlite"),
+              scheduler=Scheduler(state_path=root/"scheduler.sqlite"))
+broker.set_calibration(Calibration(broker.runtime_identity(),4096,1))
+broker.submit(Request("first","venture","fixture",16))
+broker.submit(Request("next","venture","fixture",16))
+broker.run_next()
+"""
+        tests=Path(__file__).resolve().parent
+        import_paths=[str(tests),str(tests.parent/"src")]
+        code="import sys;sys.path[:0]="+repr(import_paths)+";"+child
+        p=subprocess.run([sys.executable,"-B","-c",code,str(root)],timeout=20)
+        self.assertEqual(p.returncode,73)
+        self.assertEqual(self.j.state()["phase"],"ready")
+        scheduler=Scheduler(state_path=root/"scheduler.sqlite")
+        first=scheduler.metrics()["venture"]
+        self.assertEqual((first["completed"],first["input_tokens"],first["output_tokens"],first["queued"]),(1,10,2,1))
+        with self.assertRaises(QueueRejected):
+            scheduler.put(Request("first","venture","fixture",16))
+        backend=BackendFixture()
+        resumed=Broker(self.o,backend,self.j,scheduler=scheduler)
+        resumed.set_calibration(Calibration(resumed.runtime_identity(),4096,1))
+        self.assertEqual(resumed.run_next().ident,"next")
+        self.assertEqual(backend.calls,1)
+        final=Scheduler(state_path=root/"scheduler.sqlite").metrics()["venture"]
+        self.assertEqual((final["completed"],final["input_tokens"],final["output_tokens"],final["queued"]),(2,20,4,0))
+
+    def test_journal_finish_failure_keeps_completed_job_out_of_replay(self):
+        from unittest.mock import patch
+        from aurex.inference.recovery import Quarantined
+        from aurex.inference.scheduler import QueueRejected, Scheduler
+
+        path=self.j.path.with_name("persistent-scheduler.sqlite")
+        self.b.scheduler=Scheduler(state_path=path)
+        self.add()
+        self.add("b")
+        with patch.object(self.j,"finish",side_effect=Quarantined("finish failed")):
+            with self.assertRaisesRegex(Quarantined,"finish failed"):
+                self.b.run_next()
+        self.assertEqual(self.j.state()["phase"],"inflight")
+        self.assertIsNone(self.b.run_next())
+        reopened=Scheduler(state_path=path)
+        self.assertEqual(reopened.metrics()["venture"]["completed"],1)
+        with self.assertRaises(QueueRejected):
+            reopened.put(Request("a","venture","fixture prompt",16))
+        self.b.recover()
+        self.b.set_calibration(Calibration(self.b.runtime_identity(),4096,1))
+        self.assertEqual(self.b.run_next().ident,"b")
+        self.assertEqual(self.k.calls,2)
+        self.assertEqual(reopened.metrics()["venture"]["input_tokens"],20)
