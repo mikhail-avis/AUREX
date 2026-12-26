@@ -184,15 +184,14 @@ class Scheduler:
                 raise QueueRejected("Persistent identity budget exhausted")
             self.queues[request.swarm].append((request,time.monotonic_ns()))
 
-    def take(self):
+    def take(self, *, before_claim=None):
+        """Run a broker fence before making a selected claim durable."""
         with self._transaction():
             if self.active: raise QueueRejected("Inference already active")
             available=[s for s in SWARMS if self.queues[s]]
             if not available: return None
             both=len(available)==2
-            if not both or not self.contended:
-                self.debt={s:0 for s in SWARMS}
-            self.contended=both
+            debt=self.debt if both and self.contended else {s:0 for s in SWARMS}
             critical=next((i for i,(r,_) in enumerate(self.queues["nexus"]) if r.critical),None)
             normal=next((i for i,(r,_) in enumerate(self.queues["nexus"]) if not r.critical),None)
             if both and self.critical_streak>=2:
@@ -202,10 +201,14 @@ class Scheduler:
             elif critical is not None and (not both or self.critical_streak<2):
                 swarm="nexus";index=critical
             elif both:
-                swarm=min(available,key=lambda s:self.debt[s]*(100-WEIGHTS[s]));index=0
+                swarm=min(available,key=lambda s:debt[s]*(100-WEIGHTS[s]));index=0
             else:
                 swarm=available[0];index=0
             request,queued=self.queues[swarm][index]
+            if before_claim is not None:
+                before_claim(request)
+            self.debt=debt
+            self.contended=both
             del self.queues[swarm][index]
             self.critical_streak=(self.critical_streak+1 if both and request.critical else 0)
             if request.swarm=="nexus":

@@ -112,17 +112,23 @@ class Broker:
         if not self._run.acquire(blocking=False): return None
         try:
             if self._blocked or self.journal.state()["phase"]!="ready": return None
-            req=self.scheduler.take()
+            # Set the journal fence before the scheduler commits its claim.
+            # A crash before the fence leaves the request pending; a crash
+            # after it cannot admit another model call without reconciliation.
+            try:
+                req=self.scheduler.take(before_claim=lambda request:
+                    self.journal.begin(request.ident,self.owner.session))
+            except BaseException:
+                self.calibration=None
+                self._blocked=True
+                raise
             if req is None: return None
             started=time.monotonic_ns()
             inp=out=0
             status="rejected"
             text=None
-            begun=False
             try:
                 if self.calibration is None: raise AdmissionRejected("No native calibration")
-                self.journal.begin(req.ident,self.owner.session)
-                begun=True
                 before=self._idle()
                 runtime=self.runtime_identity()
                 context=self.backend.context()
@@ -141,14 +147,13 @@ class Broker:
             except Exception:
                 self.calibration=None
                 self._blocked=True
-                if begun:
-                    self.journal.quarantine("native_request_uncertain")
+                self.journal.quarantine("native_request_uncertain")
                 status="quarantined"
                 text=None
             except BaseException:
                 self.calibration=None
                 self._blocked=True
-                if begun: self.journal.quarantine("native_request_interrupted")
+                self.journal.quarantine("native_request_interrupted")
                 raise
             finally:
                 elapsed=max(0,time.monotonic_ns()-started)
@@ -160,7 +165,7 @@ class Broker:
                     self.calibration=None
                     self._blocked=True
                     raise
-            if begun and status in ("completed","rejected"):
+            if status in ("completed","rejected"):
                 # Keep the durable journal closed to dispatch until the scheduler
                 # has committed the request outcome and its usage together.
                 try:
