@@ -53,3 +53,5 @@ Scanner 1.0.3 Windows 239/239. Native exit, offline resume. [Nexus audit and con
 - Omega has not been authorized as a direct writer. Production remains held. No spend or deployment.
 
 Omega qualification: verified local read access through ExileLab. This note does not qualify unattended execution or production.
+
+Omega recovery qualification: this documentation-only proposal exercises receipt lookup after a submitter interruption. Production remains on hold.
