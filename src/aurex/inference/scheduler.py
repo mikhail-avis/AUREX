@@ -22,9 +22,13 @@ class Request:
     output:int
     critical:bool=False
     def __post_init__(self):
+        try:
+            prompt_bytes = len(self.prompt.encode("utf-8")) if type(self.prompt) is str else 0
+        except UnicodeEncodeError as exc:
+            raise QueueRejected("Invalid bounded inference request") from exc
         if (type(self.ident) is not str or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",self.ident)
                 or self.swarm not in SWARMS or type(self.prompt) is not str
-                or not self.prompt or len(self.prompt.encode("utf-8"))>262144
+                or not self.prompt or prompt_bytes>262144
                 or type(self.output) is not int or not 1<=self.output<=2048
                 or type(self.critical) is not bool or self.critical and self.swarm!="nexus"):
             raise QueueRejected("Invalid bounded inference request")

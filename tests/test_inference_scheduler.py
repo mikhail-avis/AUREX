@@ -2,6 +2,39 @@ import unittest
 from aurex.inference.scheduler import Scheduler, Request, QueueRejected
 
 class SchedulerTests(unittest.TestCase):
+    def test_malformed_unicode_rejected_without_admission(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "scheduler.sqlite"
+            queue = Scheduler(state_path=state)
+            queued = Request("existing", "venture", "fixture", 8)
+            queue.put(queued)
+            before = queue.metrics()
+            before_file = state.read_bytes()
+            for prompt in (chr(0xD800), chr(0xDC00), "left" + chr(0xD800) + "right"):
+                with self.subTest(prompt=ascii(prompt)):
+                    with self.assertRaises(QueueRejected):
+                        queue.put(Request("malformed", "nexus", prompt, 8))
+                    self.assertEqual(queue.metrics(), before)
+                    self.assertEqual(state.read_bytes(), before_file)
+            self.assertEqual(Scheduler(state_path=state).take(), queued)
+
+    def test_unicode_prompt_limit_counts_utf8_bytes(self):
+        queue = Scheduler()
+        limit = 262_144
+        at_limit = "é" * (limit // 2)
+        oversized = at_limit + "a"
+        self.assertLess(len(oversized), limit)
+        request = Request("unicode", "nexus", at_limit, 8)
+        queue.put(request)
+        before = queue.metrics()
+        with self.assertRaises(QueueRejected):
+            queue.put(Request("too-large", "nexus", oversized, 8))
+        self.assertEqual(queue.metrics(), before)
+        self.assertEqual(queue.take().prompt, at_limit)
+
     def test_weighted_measured_service(self):
         s=Scheduler(capacity=150)
         for i in range(100):
