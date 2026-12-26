@@ -83,7 +83,7 @@ class Broker:
             self.journal.begin_calibration(ident,self.owner.session)
             try:
                 for i,prompt in enumerate(("AUREX qualification.","AUREX native token qualification: 0123456789.",
-                           "AUREX Unicode qualification: caf�, ??, 0123456789.\nLine two.")):
+                           "AUREX Unicode qualification: café, 東京, 0123456789.\nLine two.")):
                     before=self._idle()
                     counted=self.backend.count(prompt)
                     if counted+65>context: raise AdmissionRejected("Calibration prompt exceeds conservative limit")

@@ -51,7 +51,15 @@ def _verify():
 
 def _phase(name):
     Path("progress.tmp").write_text(name, encoding="ascii")
-    os.replace("progress.tmp", "progress")
+    # The parent may briefly hold the previous marker open on Windows.
+    for attempt in range(6):
+        try:
+            os.replace("progress.tmp", "progress")
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 5:
+                raise
+            time.sleep(0.02)
 
 
 def _worker():
@@ -171,6 +179,8 @@ def _run(folder):
         env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "COMSPEC", "PATH") if k in os.environ}
         for key in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"):
             env[key] = str(folder)
+        # Keep Chromium debug logs out of the pinned browser assets.
+        env["CHROME_LOG_FILE"] = str(folder / "chromium-debug.log")
         start = time.monotonic()
         proc = subprocess.Popen([sys.executable, "-I", "-B", str(Path(__file__).resolve())],
             cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

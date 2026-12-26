@@ -22,6 +22,26 @@ class HeadlessTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             headless.qualify(profile="default")
 
+    def test_progress_rename_retries_a_windows_sharing_error(self):
+        error = PermissionError("progress file still open")
+        error.winerror = 5
+        with patch.object(headless.Path, "write_text"), \
+                patch.object(headless.os, "replace", side_effect=[error, None]) as replace, \
+                patch.object(headless.time, "sleep"):
+            headless._phase("verified")
+        self.assertEqual(replace.call_count, 2)
+
+    def test_browser_log_is_directed_to_disposable_workspace(self):
+        class StopBeforeLaunch(Exception):
+            pass
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with patch.object(headless.subprocess, "Popen", side_effect=StopBeforeLaunch) as popen:
+                with self.assertRaises(StopBeforeLaunch):
+                    headless._run(folder)
+            self.assertEqual(popen.call_args.kwargs["env"].get("CHROME_LOG_FILE"),
+                             str(folder / "chromium-debug.log"))
+
     def test_native_isolation_and_owned_interruption(self):
         result = headless.qualify()
         with self.subTest(phase=result["phase"]):
