@@ -7,6 +7,10 @@ Revenue is a metric, not a gate; target AUD 500/month. Reward assessment is advi
 
 Follow the [active roadmap](blueprint-continuation.md) and ADRs 0001–0015. Four agents per swarm. Start with P1.1 engineering evidence. Preserve exclusive gateway ownership, isolation and independent acceptance. AUD 0. Production and publication held.
 
+## Evidence-driven execution adopted 27 December 2026
+
+[ADR-0016](adr/0016-evidence-driven-execution.md) registers the owner-adopted ARTEX design principles. Apply them within the [existing roadmap](blueprint-continuation.md), beginning at P2.5. P2.4's frozen scratch Valuer trial and all protected controls remain unchanged. This is design adoption, not implementation or release acceptance.
+
 ## Historical vertical slice
 
 Baseline: bf46a7e078b5a5533e282f71464a18310e16aff5, recovered and regression tested (41 passes in development container). Native Windows source root C:/AI/AUREX/workspace; installed frameworks reported by owner. No full Git enumeration or remote tests available.

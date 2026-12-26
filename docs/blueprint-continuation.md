@@ -77,6 +77,24 @@ Owner-approved direction, 2026-12-26. Source review only: [StarNet source at 9e6
 
 **Entry gate:** reconcile the held ExileLab transaction and requalify the browser path before new protected changes. Keep ExileLab in charge of tests and commits, one local inference request at a time, existing approval boundaries, AUD 0 unapproved spend, and production/publication held. The initial Outbox is not a marketplace integration or evidence of sales. Do not expand to a full dashboard until the single-draft restart test passes.
 
+### ARTEX design requirements (P2.5–P8; not yet implemented)
+
+Owner-adopted 27 December 2026. See [ADR-0016](adr/0016-evidence-driven-execution.md). This extends, rather than replaces, the StarNet handoff, Outbox and returning-owner requirements. It does not reorder development: P2.4 still defines eight profiles and exercises only the read-only Valuer in scratch, with separate independent review. No ARTEX feature, new grant or additional specialist integration enters that trial.
+
+| Milestone | Increment | Acceptance evidence |
+| --- | --- | --- |
+| P2.5 Handoffs | Carry stable task, dependency, attempt and evidence IDs, current scope and the original budget across existing handoffs. Recheck current grants immediately before consequential tool invocation. | Unmet prerequisites, cycles and stale or foreign evidence cannot advance work; revoked or out-of-scope actions never invoke the tool. |
+| P2.6 Recovery | Restore dependency state, completion receipts, claims and remaining budgets. Preserve uncertain effects in quarantine. | Restart neither repeats verified effects nor refreshes expired budgets; unresolved effects stay held. |
+| P2.7 Idle scheduling | Decompose authorized objectives into bounded tasks and wake the existing controller on relevant state changes, with bounded fallback timers. | Dispatch only eligible tasks with a claim, available capability, authority, budget and deadline; no duplicate claims or unnecessary polling. |
+| P3 Nexus | Project evidence-linked technical findings from existing records; use isolated deterministic workers, coverage gaps and independent retests. | Workers cannot escape authorized scope; retests bind the original criteria, evidence and capability version without replacing history. |
+| P4 Venture | Link opportunities, observations, hypotheses and outcomes to evidence; govern source freshness, request budgets, cooldowns, backoff and deduplication. | Show provenance and uncertainty; keep observed demand and settlement separate from estimates. Use authorized interfaces only. |
+| P5 Inter-swarm | Resolve capability dependencies through protected Nexus engineering and resume only eligible Venture work under its original scope and budget. | A verified, compatible resolution releases one eligible wait; stale, revoked or uncertain work stays held. |
+| P6 Improvement | Preserve unsuccessful approaches and experiment history; derive coverage gaps from accepted evidence, not activity counts. | A stale or missing result can trigger bounded follow-up; accepted evidence prevents unnecessary repeats. |
+| P7 Native qualification | Project objective, task, receipt, budget and recovery status into the existing Outbox/briefing, using authoritative records only. | Native resource, isolation and restart evidence; missing or stale records display unknown or held, not done. |
+| P8 Commercial | Use qualified, separately authorized workflows and reconcile actual effects and settlements to receipts. | Independently evidenced outcomes; no unsupported completion, duplicate effects, production activation or spending without authority. |
+
+Keep existing SQLite and the controller as the sources of truth, with one resident model and one active inference request. No new runtime, database, dependency, authority or expenditure is approved. Apply ADR-0013 to any later migration. Use scoped negative tests and reversible increments; implementation and release acceptance remain separate.
+
 ## Development and handover
 
 Use only the AUREX V4.1 gateway on GAMINGPC. Recover actual Git state, check idle locks and acquire an exclusive authenticated grant before mutation. Preserve local work. Keep one trunk and isolate XORTRON, RC20 and unrelated systems. For each bounded change record impact, failure reproduction, corrective implementation, focused checks, security review, full manifest-approved Windows regression, exact source identity, rollback and remaining gates. Checkpoint locally and update this roadmap. Release through authenticated handover after verifying idleness.
@@ -93,6 +111,7 @@ Retain [orchestration](adr/0001-orchestration.md), [boundaries](adr/0002-boundar
 - [ADR-0013 — Persistence migration and compatibility](adr/0013-persistence-compatibility.md)
 - [ADR-0014 — Durable inter-swarm handover](adr/0014-swarm-handover.md)
 - [ADR-0015 — Operational monitoring and Mission Control](adr/0015-operational-monitoring.md)
+- [ADR-0016 — Evidence-driven execution and persistent intelligence](adr/0016-evidence-driven-execution.md)
 
 ## P1.3 candidate tests
 

@@ -55,3 +55,7 @@ Scanner 1.0.3 Windows 239/239. Native exit, offline resume. [Nexus audit and con
 Omega qualification: verified local read access through ExileLab. This note does not qualify unattended execution or production.
 
 Omega recovery qualification: this documentation-only proposal exercises receipt lookup after a submitter interruption. Production remains on hold.
+
+## ARTEX design adoption — 27 December 2026
+
+The owner adopted the design principles in [ADR-0016](adr/0016-evidence-driven-execution.md) as incremental requirements under the existing P2.5–P8 roadmap. Preserve the frozen P2.4 scratch Valuer trial, StarNet requirements and protected controls. This records design adoption only: no ARTEX code, operational capability, regression credit or release approval follows.
