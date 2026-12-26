@@ -51,3 +51,5 @@ Scanner 1.0.3 Windows 239/239. Native exit, offline resume. [Nexus audit and con
 - Held transaction `2768e7042bae` was explicitly abandoned after local owner approval. Its original failed native test receipt and claims were retained; both hold markers were archived. This is not a test pass. The two uncommitted roadmap edits were backed up and restored to the baseline to obtain a clean working tree.
 - The prior native suite stopped at the Chromium version phase. After the reboot, the pinned executable reported the expected `161.0.8219.4`; this is a version probe, not a regression pass. This documentation-only transaction exercises the existing authorized Windows regression and receipt path without changing the protected test.
 - Omega has not been authorized as a direct writer. Production remains held. No spend or deployment.
+
+Omega qualification: verified local read access through ExileLab. This note does not qualify unattended execution or production.
