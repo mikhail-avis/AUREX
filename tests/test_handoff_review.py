@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from aurex import core
+from aurex import core, research_operation as research
 from aurex.controller import Registry
 from aurex.experiments import Experiments
 from aurex.handoff_review import review_research_handoff
@@ -93,8 +93,16 @@ class ReturnedHandoffTests(unittest.TestCase):
                     row = book._owned(db, job["id"], "worker1")
                     book._change(db, row, "reserved", row["updated"], outcome)
                 op = Research(job["id"], "worker1", 1)
-                with patch.object(core, "fetch_leads", return_value=[]):
-                    result = execute(book, op)
+                with patch.object(core, "scan") as scanner, self.assertRaises(core.Denied):
+                    execute(book, op)
+                scanner.assert_not_called()
+                # Historical invalid dispatches must also fail retrospective review.
+                source = research.PERMISSION + ".new-0.observed-0"
+                digest = research._receipt(op, "completed", source, [0, 0])
+                with book._db() as db:
+                    row = book._owned(db, op.experiment, op.worker)
+                    row = book._change(db, row, "running", row["updated"], source=research.PERMISSION)
+                    result = book._change(db, row, "completed", row["updated"], "completed", source, digest)
                 with self.assertRaises(core.Denied):
                     review_research_handoff(book, op, result["digest"])
 

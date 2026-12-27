@@ -23,7 +23,8 @@ def _valuer_step(store, book, expected, task_scope):
     """Gate the original reserved operation without falling back to discovery."""
     from . import capabilities, core, specialist_profiles
     from .handoff_scope import effective_actions
-    from .research_operation import MIN_REMAINING, PERMISSION, Research, execute
+    from .research_operation import MIN_REMAINING, PERMISSION, Research
+    from .handoff_review import execute_reviewed
     from .venture_selection import OWNER, RESEARCH_CRITERION
 
     def result(status, current):
@@ -60,7 +61,7 @@ def _valuer_step(store, book, expected, task_scope):
     if spec.permission not in effective_actions(action, ceiling, task_scope, grant, (PERMISSION,)):
         return result("held", current)
     try:
-        return result("research_returned", execute(
+        return result("research_returned", execute_reviewed(
             book, Research(current["id"], OWNER, current["attempt"] + 1)))
     except core.Deferred:
         return result("deferred", current)
@@ -145,9 +146,9 @@ def operational_step(store, book, *, expected=None, valuer_scope=_NO_HANDOFF):
     if current and current["state"] == "cooldown" and int(time.time()) < current["updated"] + 60:
         return result("advisory_wait", experiment=current)
     if current and store.status()["next_at"]<=int(time.time()):
-        from .research_operation import execute
+        from .handoff_review import execute_reviewed
         try:
-            return result("research_returned",experiment=execute(book,Research(current["id"],OWNER,current["attempt"]+1)))
+            return result("research_returned",experiment=execute_reviewed(book,Research(current["id"],OWNER,current["attempt"]+1)))
         except core.Deferred:
             return result("deferred", experiment=current)
         except core.Denied:

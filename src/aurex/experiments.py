@@ -134,6 +134,9 @@ class Experiments:
             eid = uuid.uuid4().hex
             db.execute("""INSERT INTO experiments VALUES(?,?,?,?,?,?,?,1,'reserved',0,?,NULL,NULL,NULL)""",
                        (eid, hypothesis, *spec, now+seconds, now))
+            from .handoff_contract import reservation_id
+            identity = reservation_id(self._owned(db, eid, owner), now)
+            db.execute("UPDATE experiments SET digest=? WHERE id=?", (identity, eid))
             self._append(db, eid)
             return _view(self._owned(db, eid, owner))
 
@@ -157,6 +160,10 @@ class Experiments:
                 now = int(time.time())
                 if now >= row["deadline"]:
                     raise Denied("Experiment expired during verification")
+            if research_attempt is not None:
+                from .handoff_review import require_admission
+                require_admission(db, row, research_attempt)
+                now = int(time.time())
             source = "research.github_bounties" if research_attempt is not None else None
             return self._change(db, row, "running", now, source=source)
 

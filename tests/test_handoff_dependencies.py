@@ -56,7 +56,25 @@ class DependencyTests(TestCase):
             if duplicate:
                 self.append(self.case.file())
             self.resolved()
+            if duplicate:
+                with self.assertRaises(core.Denied):
+                    self.queue.resume(self.eid, "worker")
+                # Recreate the former unsafe history to retain the review regression.
+                op = research.Research(self.eid, "worker", 2)
+                source = research.PERMISSION + ".new-0.observed-0"
+                digest = research._receipt(op, "completed", source, [0, 0])
+                with self.book._db() as db:
+                    row = self.book._owned(db, self.eid, "worker")
+                    row = self.book._change(db, row, "cooldown", row["updated"], "nexus_reviewed")
+                    self.case.clock.return_value += 61
+                    now = self.case.clock.return_value
+                    row = self.book._change(db, row, "running", now, source=research.PERMISSION)
+                    self.book._change(db, row, "completed", now, "completed", source, digest)
+                return op, digest
             self.queue.resume(self.eid, "worker")
+            with patch.object(core, "scan") as scan, self.assertRaises(core.Denied):
+                research.execute(self.book, research.Research(self.eid, "worker", 2))
+            scan.assert_not_called()
             self.case.clock.return_value += 61
             op = research.Research(self.eid, "worker", 2)
             with patch.object(core, "fetch_leads", return_value=[]):
@@ -73,3 +91,24 @@ class DependencyTests(TestCase):
         result = review_research_handoff(Experiments(self.case.reg), op, digest)
         self.assertEqual(result.attempt, 2)
         self.assertEqual(result.original_deadline, self.case.job["deadline"])
+
+    def test_engineering_contract_cannot_change_before_resume(self):
+        with patch.object(engineering, "_deployment", return_value="5"*64):
+            rid = self.resolved()
+            item = self.queue.get(self.eid, rid)
+            item.pop("experiment_state")
+            self.append(dict(item, dependencies=[rid]))
+            with self.assertRaises(core.Denied):
+                self.queue.resume(self.eid, "worker")
+        self.assertEqual(self.book.recover()["state"], "engineering")
+
+    def test_review_carries_request_and_budget_without_grant(self):
+        op, digest = self.later_return()
+        result = review_research_handoff(Experiments(self.case.reg), op, digest)
+        history = self.book.history(self.eid)
+        import json
+        ids = {json.loads(e["source"])["id"] for e in history if e["state"] == "engineering"}
+        self.assertEqual(set(result.request_ids), ids)
+        self.assertEqual(result.reservation_sha256, history[0]["digest"])
+        self.assertEqual((result.original_seconds, result.max_attempts), (900, 2))
+        self.assertEqual(result.permission, research.PERMISSION)

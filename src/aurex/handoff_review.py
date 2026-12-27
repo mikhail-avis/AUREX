@@ -1,13 +1,15 @@
-"""Review a returned read-only handoff against AUREX's existing journal."""
-from dataclasses import dataclass
+"""Admission and return checks for the existing read-only research journal."""
+from dataclasses import asdict, dataclass
 import json
 import re
 import time
 
+from . import core
 from .core import Denied
+from .handoff_contract import verify_origin, verify_request
 from .engineering import NEXT, _sha
 from .experiments import Experiments
-from .research_operation import PERMISSION, Research, _validate, _verify_return
+from .research_operation import MIN_REMAINING, PERMISSION, Research, _validate, _verify_return
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,10 +20,62 @@ class ReviewedResearchHandoff:
     evidence_sha256: str
     original_deadline: int
     recorded_at: int
+    reservation_sha256: str
+    request_ids: tuple[str, ...]
+    original_seconds: int
+    max_attempts: int
+    permission: str
 
 
 
-def _reservation(db, row, admitted):
+def _retry_history(db, row, attempt, now, *, resuming=False):
+    """Bind every earlier typed dispatch and retry receipt to this reservation."""
+    origin = db.execute("SELECT * FROM events WHERE experiment=? ORDER BY seq LIMIT 1",
+                        (row["id"],)).fetchone()
+    verify_origin(row, origin)
+    if type(attempt) is not int or not 1 <= attempt <= row["max_attempts"]:
+        raise Denied("Invalid research attempt")
+    events = db.execute(
+        "SELECT * FROM events WHERE experiment=? AND attempt<? AND "
+        "(state='running' OR (state='cooldown' AND outcome IS NOT 'nexus_reviewed')) "
+        "ORDER BY seq LIMIT 5", (row["id"], attempt)).fetchall()
+    if len(events) != 2 * (attempt - 1):
+        raise Denied("Incomplete retry history")
+    earliest = origin["recorded"]
+    for number in range(1, attempt):
+        start, end = events[2*number-2:2*number]
+        if (start["state"] != "running" or start["source"] != PERMISSION
+                or start["outcome"] is not None or start["digest"] is not None
+                or start["attempt"] != number or end["attempt"] != number
+                or end["state"] != "cooldown" or end["outcome"] != "unavailable"
+                or type(start["recorded"]) is not int or type(end["recorded"]) is not int
+                or not earliest <= start["recorded"] <= end["recorded"] < row["deadline"]
+                or type(end["source"]) is not str):
+            raise Denied("Invalid retry history")
+        _verify_return(Research(row["id"], row["owner"], number), end)
+        earliest = end["recorded"] + 60
+    if not resuming and now < earliest:
+        raise Denied("Premature retry")
+
+
+def require_admission(db, row, attempt, *, resuming=False):
+    """Called under the existing write transaction, after dependency checks."""
+    latest = db.execute("SELECT * FROM events WHERE experiment=? ORDER BY seq DESC LIMIT 1",
+                        (row["id"],)).fetchone()
+    if (not latest or latest["recorded"] != row["updated"]
+            or any(latest[k] != row[k] for k in ("attempt", "state", "outcome", "source", "digest"))):
+        raise Denied("Stale research checkpoint")
+    now = int(time.time())
+    _retry_history(db, row, attempt, now, resuming=resuming)
+    boundary = dict(seq=latest["seq"] + 1, recorded=now, attempt=attempt)
+    _reservation(db, row, boundary, resuming=resuming)
+    if resuming:
+        return
+    if core.authorize(PERMISSION) is not True or row["deadline"] - int(time.time()) < MIN_REMAINING:
+        raise Denied("Research grant or time unavailable")
+
+
+def _reservation(db, row, admitted, *, resuming=False):
     """Validate the original budget source and pre-dispatch engineering resumes."""
     invalid = db.execute(
         "SELECT 1 FROM events WHERE experiment=? AND ((state='reserved' AND attempt!=0) "
@@ -37,10 +91,8 @@ def _reservation(db, row, admitted):
     if not events or len(events) >= 170:
         raise Denied("Missing or oversized reservation history")
     origin = events[0]
-    if (origin["state"] != "reserved" or origin["attempt"] != 0
-            or any(origin[k] is not None for k in ("outcome", "source", "digest"))
-            or type(origin["recorded"]) is not int or origin["recorded"] < 0):
-        raise Denied("Invalid original reservation")
+    verify_origin(row, origin)
+    contracts = {}
     previous = origin["recorded"]
     requests = {}
     pending = False
@@ -82,6 +134,7 @@ def _reservation(db, row, admitted):
                         or item["updated"] != previous or state != event["outcome"]
                         or state not in (*NEXT, "resolved")):
                     raise Denied("Foreign or stale engineering event")
+                verify_request(item, contracts, requests)
                 if prior is None:
                     if state != "queued" or len(requests) >= 8:
                         raise Denied("Missing engineering request")
@@ -102,9 +155,11 @@ def _reservation(db, row, admitted):
             pending = False
         else:
             raise Denied("Unexpected reservation or unverified resume")
-    if pending or running or admitted["attempt"] != attempt + 1:
+    if resuming and (not requests or any(state != "resolved" for state in requests.values())):
+        raise Denied("Incomplete engineering handoff")
+    if pending != resuming or running or admitted["attempt"] != attempt + 1:
         raise Denied("Unresolved engineering hold")
-    return origin
+    return origin, tuple(contracts)
 
 def review_research_handoff(book: Experiments, operation: Research,
                             expected_digest: str) -> ReviewedResearchHandoff:
@@ -128,13 +183,8 @@ def review_research_handoff(book: Experiments, operation: Research,
         admitted, returned = events
         if type(admitted["recorded"]) is not int or type(row["max_attempts"]) is not int:
             raise Denied("Malformed admission")
-        origin = _reservation(db, row, admitted)
-        if (origin["attempt"] != 0 or type(origin["recorded"]) is not int
-                or type(row["seconds"]) is not int or not 1 <= row["seconds"] <= 3600
-                or type(row["deadline"]) is not int
-                or origin["recorded"] + row["seconds"] != row["deadline"]
-                or not operation.attempt <= row["max_attempts"] <= 3):
-            raise Denied("Reservation and budget disagree")
+        _retry_history(db, row, operation.attempt, admitted["recorded"])
+        origin, request_ids = _reservation(db, row, admitted)
         if (origin["seq"] >= admitted["seq"] or admitted["outcome"] is not None
                 or type(admitted["recorded"]) is not int or type(returned["recorded"]) is not int
                 or origin["recorded"] > admitted["recorded"]
@@ -149,4 +199,14 @@ def review_research_handoff(book: Experiments, operation: Research,
         _verify_return(operation, returned)
         return ReviewedResearchHandoff(operation.experiment, operation.worker,
                                       operation.attempt, expected_digest, row["deadline"],
-                                      returned["recorded"])
+                                      returned["recorded"], origin["digest"], request_ids,
+                                      row["seconds"], row["max_attempts"], PERMISSION)
+
+def execute_reviewed(book, operation):
+    """Return a completed observation to the supervisor only after journal verification."""
+    from .research_operation import execute
+    row = execute(book, operation)
+    if row["state"] != "completed":
+        return row
+    reviewed = review_research_handoff(book, operation, row["digest"])
+    return dict(row, handoff=asdict(reviewed))

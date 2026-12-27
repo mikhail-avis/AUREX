@@ -54,7 +54,7 @@ def _healthy(item):
 
 
 class Engineering:
-    """Up to eight capabilities, each depending only on earlier requests."""
+    """Durable, bounded engineering requests."""
     def __init__(self, book):
         self.book = book
 
@@ -127,7 +127,7 @@ class Engineering:
             return self._save(db, row, item, now)
 
     def get(self, eid, rid):
-        """Inspect recorded evidence even after expiry, rejection or resumption."""
+        """Read even expired or legacy requests."""
         with self.book._db() as db:
             row, items = self._load(db, eid)
             if rid not in items:
@@ -139,7 +139,7 @@ class Engineering:
             row, items = self._load(db, eid)
             if row["state"] != "engineering" or int(time.time()) >= row["deadline"]:
                 return []
-            # List prerequisites first. Display order never replaces the deployment gate.
+
             remaining = {k: r for k, r in items.items() if r["state"] not in TERMINAL}
             ordered = []
             while remaining:
@@ -251,7 +251,7 @@ class Engineering:
             raise core.Denied("Deployment changed after resumption")
 
     def resume(self, eid, owner):
-        """Return to the same reservation only. No dispatch, deadline or budget reset."""
+        """Resume without renewal."""
         with self.book._db() as db:
             row, items = self._load(db, eid)
             self.book._owned(db, eid, owner)
@@ -262,6 +262,10 @@ class Engineering:
             for item in items.values():
                 if not _healthy(item) or core.authorize(item["capability"]) is not True:
                     raise core.Denied("Unresolved capability or authority")
+            from .handoff_review import require_admission
+            require_admission(db, row, row["attempt"]+1, resuming=True)
+            now = int(time.time())
+            _live(row, now)
             state = "cooldown" if row["attempt"] else "reserved"
             if state == "cooldown" and now+60 >= row["deadline"]:
                 raise core.Denied("No retry window")
