@@ -1,4 +1,4 @@
-"""Venture checkpoints for Nexus. Internal requests never grant execution authority."""
+"""Venture checkpoints. Requests confer no authority."""
 import hashlib
 import json
 import re
@@ -54,7 +54,6 @@ def _healthy(item):
 
 
 class Engineering:
-    """Durable, bounded engineering requests."""
     def __init__(self, book):
         self.book = book
 
@@ -127,7 +126,7 @@ class Engineering:
             return self._save(db, row, item, now)
 
     def get(self, eid, rid):
-        """Read even expired or legacy requests."""
+        """Includes expired and legacy records."""
         with self.book._db() as db:
             row, items = self._load(db, eid)
             if rid not in items:
@@ -178,7 +177,7 @@ class Engineering:
         visit(item, {item["id"]})
 
     def advisory(self, eid, rid):
-        """Construct only a bounded, normal-priority Nexus inference request."""
+        """Bounded, normal-priority Nexus advice."""
         with self.book._db() as db:
             row, items = self._load(db, eid)
             now = int(time.time())
@@ -190,7 +189,7 @@ class Engineering:
             return Request(rid, "nexus", prompt, 384)
 
     def advance(self, eid, rid, stage, proof, *, evidence=None, candidate=None):
-        """Record engineering evidence references. Independent deployment is a separate gate."""
+        """Record evidence. Deployment requires independent review."""
         from . import stage_evidence as gate
         _token(stage, "[a-z]{1,16}")
         _digest(proof)
@@ -241,11 +240,15 @@ class Engineering:
                 item["verified_at"] = now
             item["receipts"][stage] = proof
             item.update(state=stage, proof=proof, updated=now)
-            return self._save(db, row, item, now)
+            saved = self._save(db, row, item, now)
+        if stage == "resolved":
+            from .engineering_wake import notify_resolution
+            notify_resolution(self.book.path, eid)
+        return saved
 
     @classmethod
     def require_current(cls, db, eid):
-        """Recheck all past deployment holds on the same transaction as dispatch."""
+        """Recheck deployment holds in this transaction."""
         row, items = cls._load(db, eid)
         if any(not _healthy(item) for item in items.values()):
             raise core.Denied("Deployment changed after resumption")

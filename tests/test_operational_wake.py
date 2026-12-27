@@ -106,3 +106,163 @@ class WakeTests(unittest.TestCase):
             self.assertEqual(result["wake"]["reason"], "engineering_evidence")
             sleep.assert_not_called()
         self.assertEqual(Engineering(self.book).pending(self.eid)[0]["state"], "scoped")
+
+
+class DependencyWakeTests(unittest.TestCase):
+    def test_ready_work_runs_while_dependent_advisory_waits_and_wakes_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from aurex.engineering_wake import enqueue_when_ready
+        from aurex.inference.scheduler import QueueRejected, Scheduler
+        from test_engineering import EngineeringTests
+
+        setup = EngineeringTests()
+        self.addCleanup(setup.doCleanups)
+        setup.setUp()
+        prerequisite = setup.file()["id"]
+        dependent = setup.file(capability="fixture.waiting", dependencies=(prerequisite,))["id"]
+        independent = setup.file(capability="fixture.independent")["id"]
+        setup.build(prerequisite)
+        scheduler = Scheduler(state_path=setup.reg.path.with_name("scheduler.sqlite"))
+        observed_wait = Event()
+
+        class ObservedEngineering(Engineering):
+            def advisory(self, eid, rid):
+                try:
+                    return super().advisory(eid, rid)
+                except core.Denied:
+                    observed_wait.set()
+                    raise
+
+        worker = ObservedEngineering(Experiments(setup.reg))
+        with patch("aurex.engineering._deployment", return_value="5"*64), ThreadPoolExecutor(1) as pool:
+            waiting = pool.submit(enqueue_when_ready, worker, setup.eid, dependent, scheduler, 5)
+            self.assertTrue(observed_wait.wait(2))
+            self.assertTrue(enqueue_when_ready(worker, setup.eid, independent, scheduler, 0))
+            ready = scheduler.take()
+            self.assertEqual(ready.ident, independent)
+            scheduler.complete(ready, 1, 0, 0)
+            self.assertFalse(waiting.done())
+            setup.queue.advance(setup.eid, prerequisite, "resolved", "5"*64)
+            self.assertTrue(waiting.result(timeout=2))
+            unblocked = scheduler.take()
+            self.assertEqual(unblocked.ident, dependent)
+            scheduler.complete(unblocked, 1, 0, 0)
+            with self.assertRaises(QueueRejected):
+                enqueue_when_ready(worker, setup.eid, dependent, scheduler, 0)
+            self.assertIsNone(scheduler.take())
+
+    def test_blocked_request_without_wait_never_enqueues(self):
+        from aurex.engineering_wake import enqueue_when_ready
+        from aurex.inference.scheduler import Scheduler
+
+        w = WakeTests()
+        self.addCleanup(w.doCleanups)
+        w.setUp()
+        q = Engineering(w.book)
+        args = dict(operation="scan", requirements="Offline", criteria="Journal", evidence="a"*64)
+        dep = q.submit(w.eid, OWNER, capability="fixture.held", **args)
+        item = q.submit(w.eid, OWNER, capability="fixture.waiting", dependencies=(dep["id"],), **args)
+        scheduler = Scheduler()
+        self.assertFalse(enqueue_when_ready(q, w.eid, item["id"], scheduler, 0))
+        self.assertIsNone(scheduler.take())
+
+
+class NexusAdvisoryWorkerTests(unittest.TestCase):
+    def test_revoked_advisory_is_rejected_before_the_model_sees_it(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from aurex.inference.admission import Calibration
+        from aurex.inference.recovery import Journal
+        from aurex.inference.scheduler import QueueRejected
+        from aurex.nexus_advisory_worker import NexusAdvisoryWorker
+        from test_engineering import EngineeringTests
+        from test_inference_broker import OwnerFixture, BackendFixture
+
+        setup = EngineeringTests()
+        self.addCleanup(setup.doCleanups)
+        setup.setUp()
+        dep = setup.file()["id"]
+        target = setup.file(capability="fixture.waiting", dependencies=(dep,))["id"]
+        independent = setup.file(capability="fixture.ready")["id"]
+        setup.build(dep)
+        wait_started = Event()
+
+        class ObservedEngineering(Engineering):
+            def advisory(self, eid, rid):
+                try:
+                    return super().advisory(eid, rid)
+                except core.Denied:
+                    if rid == target:
+                        wait_started.set()
+                    raise
+
+        engineering = ObservedEngineering(Experiments(setup.reg))
+        backend = BackendFixture()
+        journal = Journal(setup.reg.path.with_name("advisory-journal.sqlite"))
+        worker = NexusAdvisoryWorker(engineering, setup.eid, OwnerFixture(), backend, journal)
+        worker.set_calibration(Calibration(worker.runtime_identity(), 4096, 1))
+        grants = {"fixture.ready", "fixture.waiting"}
+        with patch.object(core, "authorize", side_effect=lambda name: name in grants), \
+             patch.object(engineering, "get", wraps=engineering.get), \
+             patch("aurex.engineering._deployment", return_value="5"*64), \
+             patch.object(backend, "count", wraps=backend.count) as tokenized, ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(worker.offer, target, 5)
+            self.assertTrue(wait_started.wait(2))
+            self.assertTrue(worker.offer(independent, 0))
+            self.assertEqual(worker.run_next().status, "completed")
+            setup.queue.advance(setup.eid, dep, "resolved", "5"*64)
+            self.assertTrue(pending.result(timeout=2))
+            grants.remove("fixture.waiting")
+            result = worker.run_next()
+            self.assertEqual((result.ident, result.status), (target, "rejected"))
+            self.assertEqual(backend.calls, 1)
+            tokenized.assert_called_once()
+            self.assertEqual(journal.state()["phase"], "ready")
+            with self.assertRaises(QueueRejected):
+                worker.offer(target, 0)
+            self.assertIsNone(worker.run_next())
+
+    def test_broker_rechecks_gate_after_token_count(self):
+        from aurex.inference.admission import Calibration
+        from aurex.inference.recovery import Journal
+        from aurex.nexus_advisory_worker import NexusAdvisoryWorker
+        from test_engineering import EngineeringTests
+        from test_inference_broker import OwnerFixture, BackendFixture
+
+        setup = EngineeringTests()
+        self.addCleanup(setup.doCleanups)
+        setup.setUp()
+        rid = setup.file()["id"]
+        backend = BackendFixture()
+        worker = NexusAdvisoryWorker(setup.queue, setup.eid, OwnerFixture(), backend,
+                                      Journal(setup.reg.path.with_name("advisory-journal.sqlite")))
+        worker.set_calibration(Calibration(worker.runtime_identity(), 4096, 1))
+        allowed = True
+        def count(_prompt):
+            nonlocal allowed
+            allowed = False
+            return 10
+        with patch.object(core, "authorize", side_effect=lambda _: allowed), patch.object(backend, "count", side_effect=count):
+            self.assertTrue(worker.offer(rid, 0))
+            self.assertEqual(worker.run_next().status, "rejected")
+        self.assertEqual(backend.calls, 0)
+
+    def test_offer_waits_for_permission_without_consuming_identity(self):
+        from test_engineering import EngineeringTests
+        from test_inference_broker import OwnerFixture, BackendFixture
+        from aurex.inference.recovery import Journal
+        from aurex.nexus_advisory_worker import NexusAdvisoryWorker
+
+        fx = EngineeringTests()
+        self.addCleanup(fx.doCleanups)
+        fx.setUp()
+        rid = fx.file()['id']
+        fixture = NexusAdvisoryWorker(
+            fx.queue, fx.eid, OwnerFixture(), BackendFixture(),
+            Journal(fx.reg.path.with_name('qualification.sqlite')),
+        )
+        with patch.object(core,'authorize',side_effect=core.Denied('Not granted yet')):
+            self.assertFalse(fixture.offer(rid, 0), 'An ungranted request was admitted to the advisory queue')
+        with patch.object(core,'authorize',return_value=True):
+            self.assertTrue(fixture.offer(rid, 0), 'Newly granted request did not retain its admission slot')

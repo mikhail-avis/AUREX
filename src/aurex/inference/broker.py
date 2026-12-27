@@ -22,7 +22,7 @@ class Result:
     qualification_only:bool=True
 
 class Broker:
-    def __init__(self,owner,backend,journal:Journal,*,qualification_only=True,scheduler=None):
+    def __init__(self,owner,backend,journal:Journal,*,qualification_only=True,scheduler=None,advisory_gate=None):
         # Production activation is deliberately not implemented in this candidate.
         if qualification_only is not True:
             raise OwnershipError("Production inference activation held")
@@ -32,6 +32,11 @@ class Broker:
         self.backend=backend
         self.journal=journal
         self.scheduler=scheduler if scheduler is not None else Scheduler()
+        if advisory_gate is not None and (not callable(advisory_gate)
+                or isinstance(owner,WindowsOwner) or isinstance(backend,Kobold)
+                or self.scheduler.state_path is not None):
+            raise OwnershipError("Advisory wake trial requires an isolated fixture broker")
+        self._advisory_gate=advisory_gate
         self._run=threading.Lock()
         self.calibration=None
         self._expected_runtime=None
@@ -129,11 +134,13 @@ class Broker:
             text=None
             try:
                 if self.calibration is None: raise AdmissionRejected("No native calibration")
+                if self._advisory_gate is not None: self._advisory_gate(req)
                 before=self._idle()
                 runtime=self.runtime_identity()
                 context=self.backend.context()
                 counted=self.backend.count(req.prompt)
                 admitted=admit(self.calibration,runtime,context,counted,req.output)
+                if self._advisory_gate is not None: self._advisory_gate(req)
                 text=self.backend.generate(req.prompt,context,req.output,req.ident)
                 after=self._idle()
                 self._after(before,after,req.output)
