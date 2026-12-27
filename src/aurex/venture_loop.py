@@ -16,7 +16,59 @@ def run(store,book,*,cycles=1,interval=60):
             "execution_started":False,"actual_profit_cents":None}
 
 
-def operational_step(store, book, *, expected=None):
+_NO_HANDOFF = object()
+
+
+def _valuer_step(store, book, expected, task_scope):
+    """Gate the original reserved operation without falling back to discovery."""
+    from . import capabilities, core, specialist_profiles
+    from .handoff_scope import effective_actions
+    from .research_operation import MIN_REMAINING, PERMISSION, Research, execute
+    from .venture_selection import OWNER, RESEARCH_CRITERION
+
+    def result(status, current):
+        return dict(status=status, experiment=current, actual_profit_cents=None,
+                    commercial_execution_enabled=False)
+
+    current = book.recover()
+    now = int(time.time())
+    if (type(expected) is not dict or not current or _checkpoint(current) != expected
+            or current["owner"] != OWNER or current["criterion"] != RESEARCH_CRITERION
+            or current["state"] not in ("reserved", "cooldown")
+            or current["deadline"] - now < MIN_REMAINING):
+        return result("held", current)
+
+    spec = capabilities.lookup(PERMISSION, "scan", "1.0.3")
+    if not capabilities.healthy(spec):
+        return result("held", current)
+    observed = book.recover()
+    if _checkpoint(observed) != expected:
+        return result("held", observed)
+
+    now = int(time.time())
+    if (current["deadline"] - now < MIN_REMAINING
+            or (current["state"] == "cooldown" and now < current["updated"] + 60)):
+        return result("held", current)
+    if store.status()["next_at"] > now:
+        return result("deferred", current)
+
+    # This fixed route bounds parent authority and the supervisor allowlist.
+    # Neither the specialist profile nor its task can create a current grant.
+    ceiling = specialist_profiles.profile("venture.valuer", 1)
+    action = (spec.permission,)
+    grant = action if core.authorize(spec.permission) is True else ()
+    if spec.permission not in effective_actions(action, ceiling, task_scope, grant, (PERMISSION,)):
+        return result("held", current)
+    try:
+        return result("research_returned", execute(
+            book, Research(current["id"], OWNER, current["attempt"] + 1)))
+    except core.Deferred:
+        return result("deferred", current)
+    except core.Denied:
+        return result("held", current)
+
+
+def operational_step(store, book, *, expected=None, valuer_scope=_NO_HANDOFF):
     """One authorized discovery or durable engineering transition, never commerce."""
     from . import core, capabilities
     from .engineering import Engineering
@@ -26,6 +78,8 @@ def operational_step(store, book, *, expected=None):
     from .research_operation import Research, reconcile
     if type(store) is not core.Store or store.path.absolute()!=book.path.with_name("opportunities.sqlite"):
         raise core.Denied("Mismatched state roots")
+    if valuer_scope is not _NO_HANDOFF:
+        return _valuer_step(store, book, expected, valuer_scope)
     def result(status, **details):
         return dict(status=status, actual_profit_cents=None, commercial_execution_enabled=False, **details)
     current=book.recover()
