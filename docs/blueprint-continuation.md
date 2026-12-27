@@ -77,6 +77,14 @@ Owner-approved direction, 2026-12-26. Source review only: [StarNet source at 9e6
 
 **Entry gate:** reconcile the held ExileLab transaction and requalify the browser path before new protected changes. Keep ExileLab in charge of tests and commits, one local inference request at a time, existing approval boundaries, AUD 0 unapproved spend, and production/publication held. The initial Outbox is not a marketplace integration or evidence of sales. Do not expand to a full dashboard until the single-draft restart test passes.
 
+### FounderOS-inspired owner decision queue (P7; design only)
+
+Add one read-only **Needs you** view to the existing Mission Control Outbox and catch-up briefing. Project pending decisions from authoritative approval records, not a second ledger. Show the requester, exact proposed action or an authorized reference to it, scope, expected cost (unknown is not zero), expiry, current state and the supported review path. Keep secrets and private payloads out of excerpts and logs. Start with one local ExileLab review; route the owner to the existing approval surface. Mission Control cannot grant, renew or execute approval.
+
+Acceptance: chat and Mission Control references point to the same decision identity and reviewed payload; show source and last-checked time. A changed payload requires fresh review through the existing gate. Expired, rejected, already-consumed or unverifiable requests cannot appear actionable, including after restart. Verify one row per decision and no extra execution, with synthetic fixtures explicitly labeled as such. The view can be disabled without affecting approvals. This adds no runtime, authority, spending or publication and does not change P2.4.
+
+Reference: [FounderOS approval design](https://github.com/Bennettxai/FounderOS/blob/main/SPEC.md#610-approvals-platform), design reference only.
+
 ### ARTEX design requirements (P2.5–P8; not yet implemented)
 
 Owner-adopted 27 December 2026. See [ADR-0016](adr/0016-evidence-driven-execution.md). This extends, rather than replaces, the StarNet handoff, Outbox and returning-owner requirements. It does not reorder development: P2.4 still defines eight profiles and exercises only the read-only Valuer in scratch, with separate independent review. No ARTEX feature, new grant or additional specialist integration enters that trial.
