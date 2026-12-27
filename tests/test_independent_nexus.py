@@ -100,3 +100,40 @@ class IndependentTests(unittest.TestCase):
                           side_effect=[old["evidence"], {"mismatches":[]}]), self.assertRaises(core.Denied):
             nexus_monitor.inspect(self.store)
         self.assertEqual(self.inspect(), old)
+
+    def test_all_registered_sources_classify_line_endings_without_lifting_hold(self):
+        other = self.root / "scanner_owner.py"
+        registered = other.read_bytes()
+        changed = registered.replace(b"\n", b"\r\n")
+        self.assertNotEqual(changed, registered)
+        other.write_bytes(changed)
+        result = self.inspect()
+        self.assertEqual(result["evidence"]["mismatches"],
+                         ["scanner_owner.py", "research_operation.py"])
+        self.assertEqual(result["finding"], "exact_line_ending_drift")
+        self.assertFalse(result["deployment_verified"])
+        self.assertFalse(capabilities.healthy(capabilities._SCAN))
+
+    def test_mixed_line_endings_and_content_changes_remain_unrecognized(self):
+        other = self.root / "scanner_owner.py"
+        other.write_bytes(other.read_bytes() + b"# substantive drift\n")
+        result = self.inspect()
+        self.assertEqual(result["finding"], "unrecognized_drift")
+        self.assertFalse(result["deployment_verified"])
+        self.assertFalse(capabilities.healthy(capabilities._SCAN))
+
+    def test_changed_member_during_diagnosis_is_denied(self):
+        from aurex import nexus_monitor
+        other = self.root / "scanner_owner.py"
+        other.write_bytes(other.read_bytes() + b"# first change\n")
+        actual = capabilities._source_digest
+
+        def digest(name):
+            value = actual(name)
+            if name == other.name:
+                other.write_bytes(other.read_bytes() + b"# concurrent change\n")
+            return value
+
+        with patch.object(capabilities, "_source_digest", side_effect=digest):
+            with self.assertRaisesRegex(core.Denied, "Changed Nexus input"):
+                nexus_monitor._observation()

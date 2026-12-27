@@ -16,20 +16,23 @@ def _observation():
     spec = capabilities.lookup("research.github_bounties", "scan", "1.0.3")
     observed = {}
     mismatches = []
-    target = "research_operation.py"
+    expected_sources = dict(spec.sources)
     for name, expected in spec.sources:
         observed[name] = capabilities._source_digest(name)
         if observed[name] != expected:
             mismatches.append(name)
-    finding = "unrecognized_drift" if mismatches else "registered_bytes"
-    if mismatches == [target]:
-        path = Path(capabilities.__file__).with_name(target)
-        core.check_state_path(path)
-        raw = build_identity.read_file(path)
-        if build_identity.digest(raw) != observed[target]:
-            raise core.Denied("Changed Nexus input")
-        if build_identity.digest(raw.replace(b"\r\n", b"\n")) == dict(spec.sources)[target]:
-            finding = "exact_line_ending_drift"
+    finding = "registered_bytes"
+    if mismatches:
+        line_endings_only = True
+        for name in mismatches:
+            path = Path(capabilities.__file__).with_name(name)
+            core.check_state_path(path)
+            raw = build_identity.read_file(path)
+            if build_identity.digest(raw) != observed[name]:
+                raise core.Denied("Changed Nexus input")
+            if build_identity.digest(raw.replace(b"\r\n", b"\n")) != expected_sources[name]:
+                line_endings_only = False
+        finding = "exact_line_ending_drift" if line_endings_only else "unrecognized_drift"
     return dict(version=spec.version, expected=dict(spec.sources), observed=observed,
                 mismatches=mismatches, finding=finding)
 
