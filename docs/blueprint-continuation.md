@@ -85,6 +85,12 @@ Acceptance: chat and Mission Control references point to the same decision ident
 
 Reference: [FounderOS approval design](https://github.com/Bennettxai/FounderOS/blob/main/SPEC.md#610-approvals-platform), design reference only.
 
+### Usage per completed job (P7, informed by P6 measurements; design only)
+
+Add a read-only usage summary to each completed job in Mission Control's existing Outbox. Use broker and workflow receipts linked by task and attempt identity: measured model service time (separate from queue wait), input and output tokens, retries, and verified spend with currency and receipt when known. Show provenance and distinguish estimates, verified zero and unknown. A swarm total is not a per-job measurement. Do not infer prices from tokens, invent missing retry counts, or attribute unmatched receipts. Include resource usage from attributable failed attempts without treating them as completed work. No separate ledger, spending authority or change to the P2.4 trial.
+
+Acceptance: match one real completed task to its authoritative receipts; prove repeat reads and restart do not double-count a duplicate attempt, and missing or foreign evidence stays unknown rather than zero. Distinguish scratch fixtures from live measurements. Compare extra work (for example, a second review) only against a defined quality measure and actual usage. [FounderOS metering design](https://github.com/Bennettxai/FounderOS/blob/main/SPEC.md#612-metering-budgets-and-the-spend-gate) is a design reference, not a dependency.
+
 ### ARTEX design requirements (P2.5–P8; not yet implemented)
 
 Owner-adopted 27 December 2026. See [ADR-0016](adr/0016-evidence-driven-execution.md). This extends, rather than replaces, the StarNet handoff, Outbox and returning-owner requirements. It does not reorder development: P2.4 still defines eight profiles and exercises only the read-only Valuer in scratch, with separate independent review. No ARTEX feature, new grant or additional specialist integration enters that trial.
