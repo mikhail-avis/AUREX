@@ -79,7 +79,12 @@ def inspect(store):
             restored = not evidence["mismatches"]
             if restored and not old:
                 return dict(state="clear", deployment_verified=False)
-            if old and not restored and now - old["updated"] < 60:
+            # A confirmed change from formatting drift to unknown source bytes
+            # warrants a new read-only diagnosis without waiting for the cooldown.
+            escalated = (old is not None
+                         and old["evidence"]["finding"] == "exact_line_ending_drift"
+                         and evidence["finding"] == "unrecognized_drift")
+            if old and not restored and not escalated and now - old["updated"] < 60:
                 return dict(state="deferred", retry_at=old["updated"] + 60, deployment_verified=False)
             count = saver.conn.execute(
                 "SELECT count(*) FROM checkpoints WHERE thread_id=? AND checkpoint_ns=''",

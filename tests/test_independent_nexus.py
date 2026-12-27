@@ -137,3 +137,36 @@ class IndependentTests(unittest.TestCase):
         with patch.object(capabilities, "_source_digest", side_effect=digest):
             with self.assertRaisesRegex(core.Denied, "Changed Nexus input"):
                 nexus_monitor._observation()
+
+    def test_substantive_drift_escalates_before_cooldown_expires(self):
+        from aurex.engineering import _encode, _sha
+        with patch("aurex.nexus_monitor.time.time", return_value=2000000000):
+            first = self.inspect()
+            self.assertEqual(first["finding"], "exact_line_ending_drift")
+            other = self.root / "scanner_owner.py"
+            original = other.read_bytes()
+            changed = original + b"# substantive change in fixture\n"
+            other.write_bytes(changed)
+            escalated = self.inspect()
+            self.assertEqual(escalated["state"], "diagnosed")
+            self.assertEqual(escalated["finding"], "unrecognized_drift")
+            self.assertEqual(escalated["previous"], _sha(_encode(first)))
+            self.assertEqual(escalated["permissions"], ["inspect"])
+            self.assertFalse(escalated["deployment_verified"])
+            self.assertEqual(self.inspect(), escalated)
+            self.assertEqual(other.read_bytes(), changed)
+            other.write_bytes(original)
+            self.assertEqual(self.inspect()["state"], "deferred")
+            self.assertFalse((self.root / "experiments.sqlite").exists())
+
+    def test_repeated_substantive_changes_keep_existing_cooldown(self):
+        self.target.write_bytes(self.good + b"# first substantive change\n")
+        with patch("aurex.nexus_monitor.time.time", return_value=2000000000):
+            first = self.inspect()
+            self.assertEqual(first["finding"], "unrecognized_drift")
+            self.target.write_bytes(self.good + b"# second substantive change\n")
+            result = self.inspect()
+            self.assertEqual(result, dict(state="deferred", retry_at=2000000060,
+                                          deployment_verified=False))
+        with patch("aurex.nexus_monitor.time.time", return_value=2000000060):
+            self.assertEqual(self.inspect()["state"], "diagnosed")
