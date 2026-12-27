@@ -115,6 +115,41 @@ class InvestigationTests(TestCase):
         with self.assertRaises(core.Denied):
             candidate(reopened, self.eid, item["id"])
 
+    def test_acceptance_checker_blocks_unregistered_bytes_before_build_receipt(self):
+        from aurex import nexus_investigation
+        path, _ = self.fixture(b"# not the registered repair")
+        original = path.read_bytes()
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        item = Engineering(self.book).pending(self.eid)[0]
+        with patch.object(nexus_investigation, "acceptance_gaps",
+                          wraps=nexus_investigation.acceptance_gaps) as check:
+            with self.assertRaisesRegex(core.Denied, "registered-output"):
+                nexus_investigation._materialize(self.book, self.eid, item["id"], build=True)
+        check.assert_called_once()
+        persisted = Engineering(self.book).pending(self.eid)[0]
+        self.assertEqual(persisted["state"], "scoped")
+        self.assertNotIn("built", persisted["receipts"])
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_acceptance_checker_allows_exact_isolated_candidate(self):
+        from aurex import nexus_investigation
+        path, pristine = self.fixture()
+        original = path.read_bytes()
+        self.assertEqual(self.step()["status"], "engineering_hold")
+        item = Engineering(self.book).pending(self.eid)[0]
+        with patch.object(nexus_investigation, "acceptance_gaps",
+                          wraps=nexus_investigation.acceptance_gaps) as check:
+            data = nexus_investigation._materialize(self.book, self.eid, item["id"], build=True)
+        check.assert_called_once()
+        self.assertEqual(data, pristine)
+        persisted = Engineering(self.book).pending(self.eid)[0]
+        self.assertEqual(persisted["candidate"]["size"], len(data))
+        self.assertEqual(persisted["candidate"]["after"], nexus_investigation.build_identity.digest(data))
+        self.assertEqual(persisted["receipts"]["built"], persisted["proof"])
+        self.assertEqual(path.read_bytes(), original)
+        # There is a candidate receipt, not a deployment receipt or live resume.
+        self.assertEqual(self.step()["status"], "engineering_hold")
+
     def test_unknown_edit_never_builds(self):
         path, _ = self.fixture(b"# unrelated edit")
         initial = path.read_bytes()

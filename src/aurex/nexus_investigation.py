@@ -5,6 +5,7 @@ from pathlib import Path
 
 from . import build_identity, capabilities, core
 from .engineering import Engineering, _encode, _sha
+from .nexus_acceptance_gaps import acceptance_gaps
 from .venture_selection import OWNER, RESEARCH_CRITERION
 
 
@@ -119,8 +120,15 @@ def _materialize(book, eid, rid, *, build):
             raise core.Denied("Changed repair input")
         data = raw.replace(b"\r\n", b"\n")
         after = hashlib.sha256(data).hexdigest()
-        if after != report["expected"][name] or data == raw:
-            raise core.Denied("Cannot reproduce registered source")
+        # These prerequisites were established by the protected scope checks above.
+        # No model output or caller-supplied verdict may satisfy the checklist.
+        required = ["current-scope", "observed-input", "registered-output"]
+        checked = ["current-scope", "observed-input"]
+        if after == report["expected"][name] and data != raw:
+            checked.append("registered-output")
+        gaps = acceptance_gaps(required, checked, [])
+        if gaps:
+            raise core.Denied("Candidate acceptance incomplete: " + ", ".join(gaps))
         # Compile only exact registered bytes. Never import or run a candidate.
         compile(data, name, "exec", dont_inherit=True)
         if observe() != report:
