@@ -44,18 +44,28 @@ def _reservation(db, row, admitted):
     previous = origin["recorded"]
     requests = {}
     pending = False
-    started = False
+    attempt = 0
+    running = False
     for event in events[1:]:
-        if event["attempt"] != 0:
-            started = True
-            if event["state"] == "reserved":
-                raise Denied("Unexpected later reservation")
-            continue
-        if (started or event["seq"] >= admitted["seq"]
-                or type(event["recorded"]) is not int
+        if event["seq"] >= admitted["seq"]:
+            break
+        if (type(event["recorded"]) is not int
                 or not previous <= event["recorded"] <= admitted["recorded"]):
             raise Denied("Misordered reservation event")
         previous = event["recorded"]
+        if event["state"] == "running":
+            if running or pending or event["attempt"] != attempt + 1:
+                raise Denied("Unexpected earlier dispatch")
+            attempt += 1
+            running = True
+            continue
+        if event["attempt"] != attempt:
+            raise Denied("Misordered attempt")
+        if running:
+            if event["state"] != "cooldown" or event["outcome"] != "unavailable":
+                raise Denied("Missing prior retry checkpoint")
+            running = False
+            continue
         if event["state"] == "engineering":
             payload = event["source"]
             if (type(payload) is not str or len(payload) > 20000
@@ -67,7 +77,8 @@ def _reservation(db, row, admitted):
                 prior = requests.get(key)
                 if (not re.fullmatch("[0-9a-f]{32}", key)
                         or item["experiment"] != row["id"] or item["hypothesis"] != row["hypothesis"]
-                        or item["deadline"] != row["deadline"] or item["attempt"] != 0
+                        or item["deadline"] != row["deadline"] or type(item["attempt"]) is not int
+                        or item["attempt"] != attempt
                         or item["updated"] != previous or state != event["outcome"]
                         or state not in (*NEXT, "resolved")):
                     raise Denied("Foreign or stale engineering event")
@@ -84,13 +95,14 @@ def _reservation(db, row, admitted):
                 pending = True
             except (ValueError, KeyError, TypeError, RecursionError):
                 raise Denied("Invalid engineering payload") from None
-        elif (event["state"] == "reserved" and event["outcome"] == "nexus_reviewed"
+        elif (event["state"] == ("cooldown" if attempt else "reserved")
+              and event["outcome"] == "nexus_reviewed"
               and event["source"] is None and event["digest"] is None
               and pending and all(state == "resolved" for state in requests.values())):
             pending = False
         else:
             raise Denied("Unexpected reservation or unverified resume")
-    if pending:
+    if pending or running or admitted["attempt"] != attempt + 1:
         raise Denied("Unresolved engineering hold")
     return origin
 

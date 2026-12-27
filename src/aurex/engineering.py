@@ -43,16 +43,18 @@ def _live(row, now):
 
 
 def _healthy(item):
+    records = item.get("attestations", {})
+    receipts = item.get("receipts", {})
     return (item["state"] == "resolved" and item["proof"] is not None
+            and isinstance(records, dict) and isinstance(receipts, dict)
+            and all(isinstance(records.get(k), dict) and receipts.get(k)
+                    and records[k].get("digest") == receipts[k]
+                    for k in ("measured", "verified"))
             and _deployment(item) == item["proof"])
 
 
 class Engineering:
-    """Fold bounded request events from the existing append-protected SQLite journal.
-
-    One active experiment, up to eight distinct capabilities. A request may
-    depend only on earlier requests at that checkpoint, preventing cycles.
-    """
+    """Up to eight capabilities, each depending only on earlier requests."""
     def __init__(self, book):
         self.book = book
 
@@ -161,8 +163,19 @@ class Engineering:
     def _dependencies(item, items, now):
         if item["state"] == "retry" and now < item["updated"]+60:
             raise core.Denied("Engineering cooldown")
-        if any(not _healthy(items[d]) for d in item["dependencies"]):
-            raise core.Denied("Unverified dependency")
+        checked = set()
+
+        def visit(node, path):
+            for key in node["dependencies"]:
+                if key in path or key not in items or len(path) >= 8:
+                    raise core.Denied("Invalid dependency graph")
+                if key not in checked:
+                    visit(items[key], path | {key})
+                    if not _healthy(items[key]):
+                        raise core.Denied("Unverified dependency")
+                    checked.add(key)
+
+        visit(item, {item["id"]})
 
     def advisory(self, eid, rid):
         """Construct only a bounded, normal-priority Nexus inference request."""
