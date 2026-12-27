@@ -72,6 +72,46 @@ class ExperimentTests(unittest.TestCase):
             reopened.start(row["id"], "worker1")
         self.reserve(self.b)
 
+
+    def test_recovery_does_not_restore_a_shifted_deadline(self):
+        row = self.reserve(seconds=30)
+        with closing(sqlite3.connect(self.book.path)) as db, db:
+            db.execute("UPDATE experiments SET deadline=? WHERE id=?", (1090, row["id"]))
+        self.clock.return_value = 1030
+        reopened = Experiments(self.registry)
+        with self.assertRaises(Denied):
+            reopened.recover()
+        with self.assertRaises(Denied):
+            reopened.start(row["id"], "worker1")
+        self.assertEqual([e["state"] for e in reopened.history(row["id"])], ["reserved"])
+        self.assertIsNone(reopened.next_candidate())
+
+    def test_recovery_does_not_replay_a_lagging_active_snapshot(self):
+        row = self.reserve()
+        eid = row["id"]
+        self.book.start(eid, "worker1")
+        with closing(sqlite3.connect(self.book.path)) as db, db:
+            db.execute("UPDATE experiments SET state='reserved', attempt=0 WHERE id=?", (eid,))
+        reopened = Experiments(self.registry)
+        with self.assertRaises(Denied):
+            reopened.recover()
+        with self.assertRaises(Denied):
+            reopened.start(eid, "worker1")
+        self.assertEqual([e["state"] for e in reopened.history(eid)], ["reserved", "running"])
+        self.assertIsNone(reopened.next_candidate())
+
+    def test_completion_does_not_accept_a_shifted_deadline_after_reopen(self):
+        eid = self.reserve(seconds=30)["id"]
+        self.book.start(eid, "worker1")
+        with closing(sqlite3.connect(self.book.path)) as db, db:
+            db.execute("UPDATE experiments SET deadline=? WHERE id=?", (1090, eid))
+        self.clock.return_value = 1030
+        reopened = Experiments(self.registry)
+        with self.assertRaises(Denied):
+            reopened.finish(eid, "worker1", 1, "completed", "provider", "b"*64)
+        self.assertEqual([e["state"] for e in reopened.history(eid)], ["reserved", "running"])
+        self.assertIsNone(reopened.next_candidate())
+
     def test_inflight_expiry_quarantines_without_replay(self):
         eid = self.reserve(seconds=30)["id"]
         self.book.start(eid, "worker1")

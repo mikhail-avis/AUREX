@@ -143,9 +143,22 @@ class Experiments:
     def start(self, eid, owner):
         return self._start(eid, owner)
 
+    @staticmethod
+    def _check_recovery(db, row):
+        query = "SELECT * FROM events WHERE experiment=? ORDER BY seq"
+        first = db.execute(query+" LIMIT 1", (row["id"],)).fetchone()
+        last = db.execute(query+" DESC LIMIT 1", (row["id"],)).fetchone()
+        if (first is None or last is None or first["state"] != "reserved" or first["attempt"] != 0
+                or type(row["seconds"]) is not int or not 1 <= row["seconds"] <= 3600
+                or type(first["recorded"]) is not int or first["recorded"]+row["seconds"] != row["deadline"]
+                or row["updated"] != last["recorded"]
+                or any(row[k] != last[k] for k in ("state", "attempt", "outcome", "source", "digest"))):
+            raise Denied("Experiment snapshot disagrees with recovery history")
+
     def _start(self, eid, owner, research_attempt=None):
         with self._db() as db:
             row = self._owned(db, eid, owner)
+            self._check_recovery(db, row)
             now = int(time.time())
             if (row["state"] not in ("reserved", "cooldown") or now >= row["deadline"]
                     or row["attempt"] >= row["max_attempts"]
@@ -178,6 +191,7 @@ class Experiments:
             raise ValueError("Invalid outcome receipt")
         with self._db() as db:
             row = self._owned(db, eid, owner)
+            self._check_recovery(db, row)
             if attempt != row["attempt"]:
                 raise Denied("Stale attempt")
             if row["state"] == "running" and research != (row["source"] == "research.github_bounties"):
@@ -218,6 +232,7 @@ class Experiments:
             row = db.execute("SELECT * FROM experiments WHERE slot=1").fetchone()
             if not row:
                 return None
+            self._check_recovery(db, row)
             now = int(time.time())
             if now < row["updated"]:
                 raise Denied("Clock moved backwards")
