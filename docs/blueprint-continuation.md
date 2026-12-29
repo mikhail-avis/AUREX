@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**P2.3 native Windows restart qualification passed. P2.4 has not started.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**P2.3 native Windows restart qualification passed. P2.4 Valuer fixture review passed.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -44,6 +44,8 @@ Extend existing routing, journal and inference scheduler contracts. [P2.1 wake c
 **P2.3 native Windows restart qualification passed** at 7de642107c43c6d1f040bfd241ac37f5402c15ac. The receipt records scheduler_passed and verified cleanup for both owned model sessions. Across restart, Venture went from one pending request to one completion and an empty queue, with zero rejections. Every Nexus accounting field matched its checkpoint. Production remained disabled.
 
 Code Reviewer verified the approved executable and model digests, scheduler Git blob d050e0d248bbd0b0f60712e306ef9827afffb86f, and the receipt SHA-256 89919e75fe42023ea066782ec6af8f4694a3ad0710a71a16dd32079b00f23513. The local qualification evidence is in `%TEMP%\aurex-scheduler-qualification-gso8dv5j` (receipt.json and scheduler-identity.json).
+
+**P2.4 frozen Valuer trial (fixture only).** At a9c4695b35d8f4d5671bc5bbc37d006005c340fb, Code Reviewer independently ran the two-request broker-fixture test in scratch (1/1 passed). The Valuer adapter rejected the first reply requesting publication. The second prompt excluded the first task ID and evidence marker, and its reply yielded an investigate advisory citing only its own evidence. Independent integration review confirmed that the target contained the exact tested files, all eight revision-1 profiles had empty action ceilings, and only the advisory Valuer was wired. Native Valuer behavior remains unqualified.
 
 ### P3 — Nexus engineering · after P1 and relevant P2 contracts
 
