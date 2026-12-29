@@ -194,23 +194,31 @@ class Scheduler:
             debt=self.debt if both and self.contended else {s:0 for s in SWARMS}
             critical=next((i for i,(r,_) in enumerate(self.queues["nexus"]) if r.critical),None)
             normal=next((i for i,(r,_) in enumerate(self.queues["nexus"]) if not r.critical),None)
+            normal_due=normal is not None and self.nexus_critical_streak>=2
+            # Nexus wins the opening tie. Only a second critical request may
+            # extend that turn before Venture gets its first measured service.
+            opening=both and debt["venture"]==0
             if both and self.critical_streak>=2:
-                swarm="venture";index=0
-            elif normal is not None and self.nexus_critical_streak>=2:
-                swarm="nexus";index=normal
-            elif critical is not None and (not both or self.critical_streak<2):
-                swarm="nexus";index=critical
-            elif both:
-                swarm=min(available,key=lambda s:debt[s]*(100-WEIGHTS[s]));index=0
+                swarm="venture"
+            elif opening and self.critical_streak==1 and critical is not None and not normal_due:
+                swarm="nexus"
             else:
-                swarm=available[0];index=0
+                swarm=min(available,key=lambda s:debt[s]*(100-WEIGHTS[s]))
+
+            # Prioritise within Nexus without letting either class bypass its share.
+            index=0
+            if swarm=="nexus" and critical is not None:
+                index=normal if normal_due else critical
             request,queued=self.queues[swarm][index]
             if before_claim is not None:
                 before_claim(request)
             self.debt=debt
             self.contended=both
             del self.queues[swarm][index]
-            self.critical_streak=(self.critical_streak+1 if both and request.critical else 0)
+            if both and swarm=="nexus":
+                self.critical_streak+=int(request.critical)
+            else:
+                self.critical_streak=0
             if request.swarm=="nexus":
                 self.nexus_critical_streak=self.nexus_critical_streak+1 if request.critical else 0
             self.active=(request,max(0,time.monotonic_ns()-queued),both)

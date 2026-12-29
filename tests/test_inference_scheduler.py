@@ -46,6 +46,52 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(s.metrics()["nexus"]["completed"],35)
         self.assertEqual(s.metrics()["venture"]["completed"],65)
 
+    def test_sustained_critical_respects_weighted_service(self):
+        queue = Scheduler(capacity=200)
+        for i in range(100):
+            queue.put(Request(f"n{i}", "nexus", "fixture", 8, critical=True))
+            queue.put(Request(f"v{i}", "venture", "fixture", 8))
+
+        for _ in range(100):
+            queue.complete(queue.take(), 1_000_000, 10, 8)
+
+        metrics = queue.metrics()
+        for swarm in ("nexus", "venture"):
+            self.assertGreater(metrics[swarm]["queued"], 0)
+            self.assertGreater(metrics[swarm]["service_ns"], 0)
+        nexus_ns = metrics["nexus"]["service_ns"]
+        self.assertEqual(nexus_ns + metrics["venture"]["service_ns"], 100_000_000)
+        self.assertGreaterEqual(nexus_ns, 33_000_000)
+        self.assertLessEqual(nexus_ns, 37_000_000)
+
+    def test_critical_nexus_catch_up_respects_cap_after_long_venture_service(self):
+        dispatches = 96
+        queue = Scheduler(capacity=2 * (dispatches + 1))
+        for i in range(dispatches + 1):
+            queue.put(Request(f"n{i}", "nexus", "fixture", 8, critical=True))
+            queue.put(Request(f"v{i}", "venture", "fixture", 8))
+
+        # Two 1 ms critical jobs per 13 ms Venture job allow a 2/15 share.
+        duration_ns = {"nexus": 1_000_000, "venture": 13_000_000}
+        order = []
+        for _ in range(dispatches):
+            request = queue.take()
+            if request.swarm == "nexus":
+                self.assertTrue(request.critical)
+            order.append(request.swarm)
+            queue.complete(request, duration_ns[request.swarm], 10, 8)
+
+        self.assertEqual(order[:3], ["nexus", "nexus", "venture"])
+        self.assertFalse(any(order[i:i + 3] == ["nexus"] * 3
+                             for i in range(len(order) - 2)),
+                         "Venture must get a turn after two critical Nexus jobs")
+        metrics = queue.metrics()
+        for swarm, duration in duration_ns.items():
+            self.assertGreater(metrics[swarm]["queued"], 0)
+            self.assertEqual(metrics[swarm]["service_ns"], duration * order.count(swarm))
+        total_ns = sum(metrics[swarm]["service_ns"] for swarm in duration_ns)
+        self.assertAlmostEqual(metrics["nexus"]["service_ns"] / total_ns, 2 / 15)
+
     def test_work_conserving_no_idle_debt(self):
         s=Scheduler()
         for i in range(10):
