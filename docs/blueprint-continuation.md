@@ -11,7 +11,11 @@ Adopted 22 December 2026. This is the active implementation order under the [pri
 | Nexus | Architect, Engineer, Optimiser, Verifier | Initiate investigations, implement improvements, measure and independently challenge results |
 | Venture | Sentinel, Valuer, Controller, Executor | Discover, assess and pursue permitted opportunities, verify outcomes and account for them |
 
-The protected supervisor enforces authority and recovery. The persistent operational controller coordinates these eight agents. Keep LangGraph routing, SQLite persistence, optional bounded CrewAI review and HTTPX acquisition. No forced inference. Use one resident Ornith 1.5 9B Q4_K_M model through the KoboldCpp broker, one active request, native token admission, reserved output, isolated contexts and quarantine on uncertainty. Allocate measured service time 35% Nexus and 65% Venture under sustained demand. Borrow idle capacity, bound critical escalation and prevent starvation.
+The protected supervisor enforces authority and recovery. The persistent operational controller coordinates these eight agents. Keep LangGraph routing, SQLite persistence, optional bounded CrewAI review and HTTPX acquisition. No forced inference. Use one resident Ornith 1.5 9B Q4_K_M model through the KoboldCpp broker, one active request, native token admission, reserved output, isolated contexts and quarantine on uncertainty.
+
+Under sustained demand, aim for 35% Nexus and 65% Venture by measured service time where feasible. While both queues are eligible, at most two consecutive critical Nexus dispatches may occur before Venture gets a turn. Weighted catch-up must respect this cap. Either swarm may borrow idle capacity. Within Nexus, give waiting noncritical jobs a turn to prevent starvation.
+
+For example, suppose both queues stay backlogged, every Nexus job is critical and takes 1 ms, and each Venture job takes 13 ms. At most 2 ms of Nexus service per 13 ms of Venture service gives Nexus a long-run upper bound of 2/15 (about 13.33%). The scheduler may dispatch fewer than two critical Nexus jobs between Venture turns.
 
 Maintain one primary Venture effort with bounded alternative discovery. Prefer existing paid tasks, buyer demand, services and lawful low-capital opportunities. Justify product creation with evidence. Target AUD 500 monthly net profit. Unknown or zero rewards remain eligible. Rewards and revenue never gate engineering, release or unrelated authorized research. Keep estimates separate from independent settlement evidence.
 
