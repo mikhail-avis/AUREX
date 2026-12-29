@@ -2,7 +2,7 @@
 
 Adopted 22 December 2026. This is the active implementation order under the [primary blueprint](blueprint.md). It supersedes prior sequencing. Retain ADRs 0001–0007, compatible passes and existing safeguards. The [historical checkpoint record](blueprint-history.md) preserves earlier receipts. See the [Nexus audit](nexus-engineering.md) for the latest engineering evidence.
 
-**Next development work is P2.3.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
+**P2.3 native Windows restart qualification passed. P2.4 has not started.** P1.1 passed 257 Windows tests for the registered scanner. See [stage evidence](nexus-engineering.md#p11-stage-evidence) for scope and remaining gates. The pre-P1 development baseline on `development/aurex` is `2c3d072f953df7446a5df8d08658128d19bdbdae`, tree `3780fb04eeb3d59b32c7fabd767493b7c9616861`. Its recorded native Windows suite passed 244/244. The roadmap does not certify runtime activation.
 
 ## Architecture
 
@@ -37,11 +37,13 @@ Exit when unsupported transitions fail closed, earlier evidence remains readable
 
 P2.1 Durable controller. P2.2 Independent Nexus tasks. P2.3 Persistent inference scheduling. P2.4 Four profiles per swarm. P2.5 Evidence-linked handovers. P2.6 Restart recovery. P2.7 Bounded idle scheduling.
 
-Extend existing routing, journal and inference scheduler contracts. [P2.1 wake conditions](persistent-operation.md) passed 279 Windows tests. [P2.2 independent integrity investigations](persistent-operation.md) passed 284 tests. Next qualify durable inference scheduling under the existing protected broker boundary. Apply ADR-0013 before changing storage. Interrupt both lanes at dispatch and completion. Require one admission per attempt, no duplicate effects, preserved holds and safe restart. Disable new dispatch and restore verified compatible state if recovery fails.
+Extend existing routing, journal and inference scheduler contracts. [P2.1 wake conditions](persistent-operation.md) passed 279 Windows tests. [P2.2 independent integrity investigations](persistent-operation.md) passed 284 tests. P2.3 qualified durable inference scheduling across a native Windows restart under the existing protected broker boundary. Apply ADR-0013 before changing storage. Interrupt both lanes at dispatch and completion. Require one admission per attempt, no duplicate effects, preserved holds and safe restart. Disable new dispatch and restore verified compatible state if recovery fails.
 
 **P2.3 checkpoint — 27 December 2026 (Windows):** protected ExileLab regression passed 315/315 with no failures or skips at `b8f633268fe928e47851043fd8eac8491d5c8f7d`. Fixture-process tests cover Nexus and Venture: a crash before the broker journals a dispatch leaves both requests pending; a journaled but unresolved dispatch remains held and is not replayed; a crash at completion preserves the completed identity and token accounting and lets the next request run once. This is component evidence, not native inference restart qualification or production acceptance.
 
-**Qualification candidate:** the dedicated native scheduler entry point wires the disk-backed queue to the protected broker without changing existing launchers. An offline two-process test verifies pending identity, completed identity, token usage, and journal holds. This does not qualify native model behavior. Next run the entry point under explicit local approval with the existing single owned Windows model; verify shutdown, fresh model ownership, recalibration, and one resumed generation without replay. The entry point retains isolated evidence on failure. Do not advance to P2.4 on fixture results alone.
+**P2.3 native Windows restart qualification passed** at 7de642107c43c6d1f040bfd241ac37f5402c15ac. The receipt records scheduler_passed and verified cleanup for both owned model sessions. Across restart, Venture went from one pending request to one completion and an empty queue, with zero rejections. Every Nexus accounting field matched its checkpoint. Production remained disabled.
+
+Code Reviewer verified the approved executable and model digests, scheduler Git blob d050e0d248bbd0b0f60712e306ef9827afffb86f, and the receipt SHA-256 89919e75fe42023ea066782ec6af8f4694a3ad0710a71a16dd32079b00f23513. The local qualification evidence is in `%TEMP%\aurex-scheduler-qualification-gso8dv5j` (receipt.json and scheduler-identity.json).
 
 ### P3 — Nexus engineering · after P1 and relevant P2 contracts
 
