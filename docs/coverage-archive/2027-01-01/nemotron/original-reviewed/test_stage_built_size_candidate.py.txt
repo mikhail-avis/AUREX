@@ -1,0 +1,23 @@
+import unittest
+from aurex import stage_evidence as se, core
+
+class TestStageBuiltSizeCandidate(unittest.TestCase):
+    def test_size_one_valid(self):
+        # Test case where size=1 should return None (valid)
+        size = 1
+        # The candidate is otherwise valid
+        result = se._validate("built", dict(file=se.TARGET, size=size, builder="a"*64), {}, b"x")
+        self.assertIsNone(result)
+
+    def test_size_invalid_candidates(self):
+        # Test cases where size=True, 2, "1" should result in core.Denied
+        sizes_to_test = [True, 2, "1"]
+        
+        for size in sizes_to_test:
+            with self.subTest(size=size):
+                # The candidate is otherwise valid
+                with self.assertRaisesRegex(core.Denied, "Missing, stale or inconsistent engineering evidence"):
+                    se._validate("built", dict(file=se.TARGET, size=size, builder="a"*64), {}, b"x")
+
+if __name__ == '__main__':
+    unittest.main()

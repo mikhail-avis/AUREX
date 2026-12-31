@@ -1,0 +1,47 @@
+diff --git a/tests/test_prompt_template.py b/tests/test_prompt_template.py
+index 371873620c1f545266e5e783980cbddd285c1cae..51513ff31841f165c83c5448bce8f951d7f61ee7 100644
+--- a/tests/test_prompt_template.py
++++ b/tests/test_prompt_template.py
+@@ -1,12 +1,41 @@
++import json
+ import unittest
+ from unittest.mock import Mock
+-from aurex.prompt_template import Template, build_prompt, verify_reply, PromptRejected
++from aurex.prompt_template import Template, build_prompt, clean, evidence_data, verify_reply, PromptRejected
+ from aurex.inference.admission import Calibration
+ 
+ # Deliberately small fixture for the supported text-only subset, not native evidence.
+ FIXTURE="{% for m in messages %}{{ '<|im_start|>'+m.role+'\\n'+m.content+'<|im_end|>\\n' }}{% endfor %}{{ '<|im_start|>assistant\\n' }}{% if not enable_thinking %}{{ '<think>\\n\\n</think>\\n\\n' }}{% endif %}"
+ 
+ class PromptTemplateTests(unittest.TestCase):
++    def test_clean_accepts_exact_utf8_limit(self):
++        text = chr(0xE9) * 80_000
++        self.assertEqual(len(text.encode("utf-8")), 160_000)
++        self.assertEqual(clean(text), text)
++
++    def test_clean_rejects_over_utf8_limit(self):
++        for suffix in ("x", chr(0xE9)):
++            with self.subTest(suffix=suffix), self.assertRaises(PromptRejected):
++                clean(chr(0xE9) * 80_000 + suffix)
++
++    def test_clean_rejects_zero_width_space(self):
++        with self.assertRaises(PromptRejected):
++            clean(chr(0xE9) + chr(0x200B) + chr(0xE9))
++
++    def test_clean_preserves_internal_newline_and_tab(self):
++        text = chr(0xE9) + "\n\t" + chr(0xE9)
++        self.assertEqual(clean(text), text)
++
++    def test_evidence_data_round_trips_at_exact_utf8_limit(self):
++        text = chr(0xE9) * 30_000
++        self.assertEqual(len(text.encode("utf-8")), 60_000)
++        self.assertEqual(json.loads(evidence_data(text)), text)
++
++    def test_evidence_data_rejects_over_utf8_limit(self):
++        for suffix in ("x", chr(0xE9)):
++            with self.subTest(suffix=suffix), self.assertRaises(PromptRejected):
++                evidence_data(chr(0xE9) * 30_000 + suffix)
++
+     def test_expected_role_boundaries_and_closed_thinking(self):
+         t=Template(FIXTURE)
+         r=t.render("System instruction","User task")

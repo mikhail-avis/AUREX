@@ -1,0 +1,43 @@
+import unittest
+import ctypes
+from aurex.job_diagnostics import ProcessIdList, decode_pid_list
+
+# 64 distinct valid identifiers, including max uint32 (4294967295)
+# Using 1 to 62, 4294967295, and 4294967294 for 64 distinct PIDs
+VALID_PIDS = list(range(1, 63)) + [4294967295, 4294967294]
+
+class TestPidDecode(unittest.TestCase):
+    
+    def test_valid_complete_decode(self):
+        # Test 1: assigned=64, listed=64. Should be complete True.
+        buf = ProcessIdList(assigned=64, listed=64)
+        # Populate pids array
+        for i, pid in enumerate(VALID_PIDS):
+            buf.pids[i] = pid
+            
+        result = decode_pid_list(buf)
+        self.assertEqual(result, {"assigned":64,"listed":64,"pids":VALID_PIDS,"complete":True})
+
+    def test_valid_incomplete_decode(self):
+        # Test 2: assigned=65, listed=64. Should be complete False (a != n).
+        buf = ProcessIdList(assigned=65, listed=64)
+        # Populate pids array
+        for i, pid in enumerate(VALID_PIDS):
+            buf.pids[i] = pid
+            
+        result = decode_pid_list(buf)
+        self.assertEqual(result, {"assigned":65,"listed":64,"pids":VALID_PIDS,"complete":False})
+
+    @unittest.skipUnless(ctypes.sizeof(ctypes.c_size_t)>4, "64-bit pointer required")
+    def test_invalid_pid_rejected(self):
+        # Test 3: 4294967296 (2**32) rejected because it is not < 2**32.
+        # Use assigned=1, listed=1 for simplicity of testing the decode logic failure.
+        buf = ProcessIdList(assigned=1, listed=1)
+        buf.pids[0] = 4294967296
+        
+        # Expect ValueError due to validation check: 0 < p < 2**32
+        with self.assertRaises(ValueError):
+            decode_pid_list(buf)
+
+if __name__ == '__main__':
+    unittest.main()

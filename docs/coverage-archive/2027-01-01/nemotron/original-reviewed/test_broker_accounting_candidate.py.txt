@@ -1,0 +1,81 @@
+import unittest
+import tempfile
+from aurex.inference.broker import Broker
+from aurex.inference.recovery import Journal
+from aurex.inference.admission import Calibration
+from aurex.inference.scheduler import Request
+from test_inference_broker import OwnerFixture, BackendFixture
+from aurex.inference.kobold import Perf
+from pathlib import Path
+
+class AccountingTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        # Use pathlib.Path as requested
+        self.journal = Journal(Path(self.tmp_dir.name) / "journal.sqlite")
+        self.owner = OwnerFixture()
+        self.backend = BackendFixture()
+        self.broker = Broker(self.owner, self.backend, self.journal, qualification_only=True)
+        self.broker.set_calibration(Calibration(self.broker.runtime_identity(), 4096, 1))
+
+    def tearDown(self):
+        self.tmp_dir.cleanup()
+
+    def test_generation_counter_jump_by_two(self):
+        # Case 1: Generation counter jumps by two after ONE generate call (delta=2)
+        # Override perf to simulate delta=2
+        def mocked_perf():
+            return Perf(True, 0, self.backend.calls * 2, self.backend.actual, 2)
+        self.backend.perf = mocked_perf
+
+        # Submit requests with output reserve 16
+        self.broker.submit(Request("a", "venture", "fixture prompt", 16))
+        self.broker.submit(Request("b", "venture", "fixture prompt", 16))
+
+        # Run first request
+        first_result = self.broker.run_next()
+
+        # Assertions for first run (Quarantined state)
+        self.assertEqual(first_result.status, "quarantined")
+        self.assertEqual(self.journal.state()["phase"], "quarantined")
+        self.assertIsNone(first_result.text)
+        self.assertIsNone(first_result.input_tokens)
+        self.assertIsNone(first_result.output_tokens)
+        self.assertEqual(self.backend.calls, 1)
+
+        # Run second request (Should be None)
+        self.assertIsNone(self.broker.run_next())
+        # Assert backend.calls is still 1
+        self.assertEqual(self.backend.calls, 1)
+
+    def test_output_count_is_seventeen(self):
+        # Case 2: Output count is 17 for a request with output reserve 16 (out=17)
+        # Override perf to simulate out=17 when calls > 0
+        def mocked_perf():
+            # Keep perf simulation structure, but focus on quarantine behavior
+            out = 17 if self.backend.calls > 0 else 2
+            return Perf(True, 0, self.backend.calls, self.backend.actual, out)
+        self.backend.perf = mocked_perf
+
+        # Submit requests with output reserve 16
+        self.broker.submit(Request("a", "venture", "fixture prompt", 16))
+        self.broker.submit(Request("b", "venture", "fixture prompt", 16))
+
+        # Run first request
+        first_result = self.broker.run_next()
+
+        # Assertions for first run (Quarantined state)
+        self.assertEqual(first_result.status, "quarantined")
+        self.assertEqual(self.journal.state()["phase"], "quarantined")
+        self.assertIsNone(first_result.text)
+        self.assertIsNone(first_result.input_tokens)
+        self.assertIsNone(first_result.output_tokens)
+        self.assertEqual(self.backend.calls, 1)
+
+        # Run second request (Should be None)
+        self.assertIsNone(self.broker.run_next())
+        # Assert backend.calls is still 1
+        self.assertEqual(self.backend.calls, 1)
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,48 @@
+diff --git a/tests/test_inference_scheduler.py b/tests/test_inference_scheduler.py
+index 19ec25e..194f112 100644
+--- a/tests/test_inference_scheduler.py
++++ b/tests/test_inference_scheduler.py
+@@ -139,6 +139,43 @@ class SchedulerTests(unittest.TestCase):
+             second=Scheduler(state_path=path)
+             self.assertEqual(second.take(),request)
+ 
++    def test_persistent_critical_streak_yields_after_weighted_catch_up_and_restart(self):
++        import tempfile
++        from pathlib import Path
++        with tempfile.TemporaryDirectory() as tmp:
++            path=Path(tmp)/"scheduler.sqlite"
++            queue=Scheduler(state_path=path)
++            for i in range(6):
++                queue.put(Request(f"critical-{i}","nexus","fixture",8,critical=True))
++            for i in range(3):
++                queue.put(Request(f"venture-{i}","venture","fixture",8))
++
++            sequence=(("critical-0","nexus"),("critical-1","nexus"),("venture-0","venture"),
++                      ("critical-2","nexus"),("critical-3","nexus"))
++            service_ns={"nexus":1_000_000,"venture":13_000_000}
++            for ident,swarm in sequence:
++                request=queue.take()
++                self.assertEqual((request.ident,request.swarm),(ident,swarm))
++                queue.complete(request,service_ns[swarm],3,8)
++                metrics=queue.metrics()
++                self.assertGreater(metrics["nexus"]["queued"],0)
++                self.assertGreater(metrics["venture"]["queued"],0)
++
++            before=queue.metrics()
++            self.assertLess(before["nexus"]["service_ns"]*65,
++                            before["venture"]["service_ns"]*35)
++            reopened=Scheduler(state_path=path)
++            self.assertEqual(reopened.metrics(),before)
++            request=reopened.take()
++            self.assertEqual((request.ident,request.swarm),("venture-1","venture"))
++            after=reopened.metrics()
++            self.assertEqual(after["nexus"]["queued"],2)
++            self.assertEqual(after["venture"]["queued"],1)
++            for swarm in ("nexus","venture"):
++                for field in ("completed","rejected","service_ns","input_tokens",
++                              "output_tokens","queue_wait_ns"):
++                    self.assertEqual(after[swarm][field],before[swarm][field])
++
+     def test_persistent_duplicate_pending_rejected_after_restart(self):
+         import tempfile
+         from pathlib import Path

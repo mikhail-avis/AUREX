@@ -1,0 +1,36 @@
+diff --git a/tests/test_omega_contract.py b/tests/test_omega_contract.py
+index 81d1deacd8f580beb36f7b2bf8846bd20604d61b..5c98aa336b4fddf4ac4f015da8decfac21617a24 100644
+--- a/tests/test_omega_contract.py
++++ b/tests/test_omega_contract.py
+@@ -31,6 +31,31 @@ class OmegaContractTests(unittest.TestCase):
+         self.assertEqual(model_response(self.request(), Result("fixture-1", "completed", "answer", 12, 3)),
+                          {"content": "answer", "usage": {"inputTokens": 12, "outputTokens": 3, "totalTokens": 15}})
+ 
++    def test_response_at_output_ceiling(self):
++        request = self.request(maxOutputTokens=15)
++        self.assertEqual(request.output, 15)
++        result = Result("fixture-1", "completed", "answer", 10, 15)
++        response = model_response(request, result)
++        self.assertEqual(response, {"content": "answer", "usage": {
++            "inputTokens": 10, "outputTokens": 15, "totalTokens": 25}})
++        for count in response["usage"].values():
++            self.assertIs(type(count), int)
++
++    def test_response_with_zero_tokens(self):
++        result = Result("fixture-1", "completed", "answer", 0, 0)
++        response = model_response(self.request(), result)
++        self.assertEqual(response, {"content": "answer", "usage": {
++            "inputTokens": 0, "outputTokens": 0, "totalTokens": 0}})
++        for count in response["usage"].values():
++            self.assertIs(type(count), int)
++
++    def test_reject_negative_or_boolean_token_counts(self):
++        request = self.request()
++        for inputs, outputs in ((-1, 5), (10, -1), (True, 5), (10, False)):
++            result = Result("fixture-1", "completed", "answer", inputs, outputs)
++            with self.subTest(inputs=inputs, outputs=outputs), self.assertRaises(ContractRejected):
++                model_response(request, result)
++
+     def test_reject_unverified_results(self):
+         for result in (Result("other", "completed", "answer", 12, 3),
+                        Result("fixture-1", "uncertain", "answer", 12, 3),

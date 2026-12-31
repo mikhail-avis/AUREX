@@ -1,0 +1,42 @@
+diff --git a/tests/test_handoff_retry.py b/tests/test_handoff_retry.py
+index a219605495fed199ccf4a3bf79c45eb80f96619d..fb59d9ee01aae50216fab1cfe83cf0e004836b51 100644
+--- a/tests/test_handoff_retry.py
++++ b/tests/test_handoff_retry.py
+@@ -77,6 +77,37 @@ class RetryBoundaryTests(unittest.TestCase):
+         with patch.object(core, "authorize", side_effect=[True, False]):
+             self.denied(self.first)
+ 
++    def test_revocation_after_start_prevents_scan_success_and_replay(self):
++        grants = {research.PERMISSION}
++        start = self.book._start
++
++        def start_then_revoke(*args):
++            row = start(*args)
++            grants.remove(research.PERMISSION)
++            return row
++
++        with patch.object(core, 'authorize', side_effect=grants.__contains__):
++            with patch.object(self.book, '_start', side_effect=start_then_revoke):
++                try:
++                    research.execute(self.book, self.first)
++                except core.Denied:
++                    pass
++            self.assertNotIn(research.PERMISSION, grants)
++            with self.subTest(check='dispatch'):
++                self.scan.assert_not_called()
++
++            reopened = Experiments(self.registry)
++            history = reopened.history(self.eid)
++            with self.subTest(check='success receipt'):
++                self.assertFalse(any(event['outcome'] == 'completed' for event in history))
++
++            grants.add(research.PERMISSION)
++            calls_before_replay = self.scan.call_count
++            with self.assertRaises(core.Denied):
++                research.execute(reopened, self.first)
++            self.assertEqual(self.scan.call_count, calls_before_replay)
++            self.assertEqual(reopened.history(self.eid), history)
++
+     def test_valid_third_attempt_preserves_original_deadline(self):
+         with patch.object(core, "scan", side_effect=core.SourceError("offline")):
+             for op in (self.first, self.second):

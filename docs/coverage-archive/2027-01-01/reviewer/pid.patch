@@ -1,0 +1,35 @@
+diff --git a/tests/test_job_diagnostics.py b/tests/test_job_diagnostics.py
+index 30b7894cadcbe0007954d0cef9dfddbeb5e38710..416d71195b8ec4d383c75e5ab3d853a18ec588f5 100644
+--- a/tests/test_job_diagnostics.py
++++ b/tests/test_job_diagnostics.py
+@@ -1,4 +1,5 @@
+ """Read-only diagnostic contracts; no native process launch."""
++import ctypes
+ import sys
+ import unittest
+ from unittest.mock import Mock, patch
+@@ -13,6 +14,24 @@ class JobDiagnosticTests(unittest.TestCase):
+         b.assigned=3
+         self.assertTrue(decode_pid_list(b)["complete"])
+ 
++    def test_full_pid_list_includes_uint32_max(self):
++        ids=list(range(1,63))+[2**32-1,2**32-2]
++        b=ProcessIdList(assigned=64,listed=64)
++        b.pids[:]=ids
++        self.assertEqual(decode_pid_list(b),{"assigned":64,"listed":64,"pids":ids,"complete":True})
++
++    def test_full_pid_list_with_more_assigned_is_incomplete(self):
++        ids=list(range(1,63))+[2**32-1,2**32-2]
++        b=ProcessIdList(assigned=65,listed=64)
++        b.pids[:]=ids
++        self.assertEqual(decode_pid_list(b),{"assigned":65,"listed":64,"pids":ids,"complete":False})
++
++    @unittest.skipUnless(ctypes.sizeof(ctypes.c_size_t)>4,"64-bit pointer required")
++    def test_pid_above_uint32_rejected(self):
++        b=ProcessIdList(assigned=1,listed=1)
++        b.pids[0]=2**32
++        with self.assertRaises(ValueError): decode_pid_list(b)
++
+     def test_invalid_pid_counts_and_identifiers_rejected(self):
+         b=ProcessIdList()
+         b.assigned=1;b.listed=2

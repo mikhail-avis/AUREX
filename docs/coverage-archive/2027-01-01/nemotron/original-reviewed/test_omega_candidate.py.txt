@@ -1,0 +1,61 @@
+import unittest
+from aurex.omega_contract import inference_request, model_response, ContractRejected
+from aurex.inference.broker import Result
+
+class OmegaContractCandidateTests(unittest.TestCase):
+    def request(self, output_ceiling=32, **updates):
+        return inference_request({"prompt": "test", "maxOutputTokens": output_ceiling},
+                                 ident="candidate-1", swarm="nexus", **updates)
+
+    # --- Positive/Boundary Tests ---
+    def test_output_equals_ceiling(self):
+        ceiling = 15
+        req = self.request(output_ceiling=ceiling)
+        res = Result("candidate-1", "completed", "full_answer", 10, ceiling)
+        expected = {"content": "full_answer", "usage": {"inputTokens": 10, "outputTokens": ceiling, "totalTokens": 10 + ceiling}}
+        self.assertEqual(model_response(req, res), expected)
+
+    def test_zero_input_and_output(self):
+        req = self.request(output_ceiling=32)
+        res = Result("candidate-1", "completed", "zero_answer", 0, 0)
+        expected = {"content": "zero_answer", "usage": {"inputTokens": 0, "outputTokens": 0, "totalTokens": 0}}
+        self.assertEqual(model_response(req, res), expected)
+
+    # --- Negative/Boundary Tests ---
+    def test_negative_input_tokens(self):
+        req = self.request(output_ceiling=32)
+        # Input tokens must be non-negative
+        res = Result("candidate-1", "completed", "fail", -1, 5)
+        with self.assertRaises(ContractRejected):
+            model_response(req, res)
+
+    def test_negative_output_tokens(self):
+        req = self.request(output_ceiling=32)
+        # Output tokens must be non-negative
+        res = Result("candidate-1", "completed", "fail", 10, -1)
+        with self.assertRaises(ContractRejected):
+            model_response(req, res)
+
+    def test_output_exceeds_ceiling(self):
+        req = self.request(output_ceiling=10)
+        # Output tokens must be <= ceiling
+        res = Result("candidate-1", "completed", "fail", 5, 11)
+        with self.assertRaises(ContractRejected):
+            model_response(req, res)
+
+    def test_boolean_input_token_type(self):
+        req = self.request(output_ceiling=32)
+        # Input tokens must be int, not bool
+        res = Result("candidate-1", "completed", "fail", True, 5)
+        with self.assertRaises(ContractRejected):
+            model_response(req, res)
+
+    def test_boolean_output_token_type(self):
+        req = self.request(output_ceiling=32)
+        # Output tokens must be int, not bool
+        res = Result("candidate-1", "completed", "fail", 10, False)
+        with self.assertRaises(ContractRejected):
+            model_response(req, res)
+
+if __name__ == '__main__':
+    unittest.main()
