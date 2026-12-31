@@ -1,0 +1,34 @@
+diff --git a/tests/test_inference_broker.py b/tests/test_inference_broker.py
+index 776b1ea759af0f9a5ec999010efd5264451e9072..d89380c151f4f282010f2eaea44be10574715ce5 100644
+--- a/tests/test_inference_broker.py
++++ b/tests/test_inference_broker.py
+@@ -48,6 +48,29 @@ class BrokerTests(unittest.TestCase):
+         self.assertIsNone(self.b.run_next())
+         self.assertEqual(self.k.calls,1)
+ 
++    def _assert_accounting_quarantine(self):
++        self.add()
++        self.add("b")
++        result = self.b.run_next()
++        self.assertEqual(result.status, "quarantined")
++        self.assertEqual(self.j.state()["phase"], "quarantined")
++        self.assertIsNone(result.text)
++        self.assertIsNone(result.input_tokens)
++        self.assertIsNone(result.output_tokens)
++        self.assertEqual(self.k.calls, 1)
++        self.assertEqual(self.b.scheduler.metrics()["venture"]["queued"], 1)
++        self.assertIsNone(self.b.run_next())
++        self.assertEqual(self.k.calls, 1)
++        self.assertEqual(self.b.scheduler.metrics()["venture"]["queued"], 1)
++
++    def test_generation_counter_jump_by_two_quarantines(self):
++        self.k.perf = lambda: Perf(True, 0, self.k.calls * 2, self.k.actual, 2)
++        self._assert_accounting_quarantine()
++
++    def test_output_one_over_reserve_quarantines(self):
++        self.k.perf = lambda: Perf(True, 0, self.k.calls, self.k.actual, 17 if self.k.calls else 2)
++        self._assert_accounting_quarantine()
++
+     def test_busy_refuses_generation(self):
+         self.k.busy=True;self.add()
+         self.assertEqual(self.b.run_next().status,"quarantined")

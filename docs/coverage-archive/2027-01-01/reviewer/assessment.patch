@@ -1,0 +1,34 @@
+diff --git a/tests/test_assessment.py b/tests/test_assessment.py
+index d938de31eb46c86a59a7f585b589c4a47eea1ba0..e36285503b0b2d6fe065dd7d5a49668b3d9fd6d3 100644
+--- a/tests/test_assessment.py
++++ b/tests/test_assessment.py
+@@ -30,6 +30,29 @@ class AssessmentTests(unittest.TestCase):
+         self.assertEqual([r["provider_id"] for r in rows],[3,2,1])
+         with self.assertRaises(ValueError): rank_opportunities([lead(),lead()],**args)
+ 
++    def test_rank_100_tied_leads_by_provider_id(self):
++        args=dict(fee_cents=0,upfront_cents=0,other_cost_cents=0,probability_bps=5000,minutes=60,capability_available=True)
++        leads=[lead(ident=i) for i in range(100,0,-1)]
++        rows=rank_opportunities(leads,**args)
++        self.assertEqual([r["provider_id"] for r in rows],list(range(1,101)))
++        for row in rows:
++            self.assertEqual(row["expected_net_cents"],5000)
++            self.assertEqual(row["expected_net_cents_per_hour"],5000)
++            self.assertIs(row["eligible_for_review"],True)
++            self.assertIs(row["executable"],False)
++            self.assertIsNone(row["actual_profit_cents"])
++            self.assertEqual(row["reward_status"],"advertised_unverified")
++            self.assertEqual(row["status"],"unverified_assessment")
++
++    def test_rank_rejects_101_distinct_leads(self):
++        args=dict(fee_cents=0,upfront_cents=0,other_cost_cents=0,probability_bps=5000,minutes=60,capability_available=True)
++        leads=[lead(ident=i) for i in range(101,0,-1)]
++        with self.assertRaisesRegex(ValueError,r"^Invalid assessment batch\Z"):
++            rank_opportunities(leads,**args)
++
++    def test_rank_empty_batch(self):
++        self.assertEqual(rank_opportunities([]),[])
++
+     def test_persistent_discovery_projection(self):
+         from tempfile import TemporaryDirectory
+         from pathlib import Path

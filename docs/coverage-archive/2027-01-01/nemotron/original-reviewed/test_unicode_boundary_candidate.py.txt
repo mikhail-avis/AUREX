@@ -1,0 +1,31 @@
+import unittest
+from aurex.controller import text
+
+class UnicodeBoundaryTest(unittest.TestCase):
+    def test_unicode_boundary_239_raw_length(self):
+        # Raw length 239: chr(0xFB00) + 238 'x'
+        input_str = chr(0xFB00) + "x"*238
+        raw_len = len(input_str)
+        
+        # Expected normalized string: "ff" + 238 'x' (240 chars)
+        expected_normalized = "ff" + "x"*238
+        
+        # Max length is 240
+        normalized_output = text(input_str, 240)
+        
+        self.assertEqual(raw_len, 239)
+        self.assertEqual(normalized_output, expected_normalized)
+        self.assertEqual(len(normalized_output), 240)
+
+    def test_unicode_boundary_240_raw_length_failure(self):
+        # Raw length 240: chr(0xFB00) + 239 'x'
+        input_str = chr(0xFB00) + "x"*239
+        raw_len = len(input_str)
+        
+        # Expected failure: ValueError "Invalid hypothesis text" (because normalized length is 241 > 240)
+        expected_error_regex = r"Invalid hypothesis text"
+        
+        with self.assertRaisesRegex(ValueError, expected_error_regex):
+            text(input_str, 240)
+            
+        self.assertEqual(raw_len, 240)

@@ -1,0 +1,48 @@
+import unittest
+from test_assessment import lead
+from aurex.assessment import rank_opportunities
+
+class AssessmentCandidateTests(unittest.TestCase):
+    def test_rank_opportunities_100_leads(self):
+        # Valuation assumptions from test_rank_and_duplicate
+        args = dict(fee_cents=0,upfront_cents=0,other_cost_cents=0,probability_bps=5000,minutes=60,capability_available=True)
+        
+        # Generate 100 unique valid leads in reverse provider ID order (100 down to 1)
+        leads = [lead("AUD 100", ident) for ident in range(100, 0, -1)]
+        
+        # Run rank_opportunities using explicit assumptions
+        rows = rank_opportunities(leads, **args)
+        
+        # Verify all 100 are returned
+        self.assertEqual(len(rows), 100)
+        
+        # Verify returned in ascending provider ID order (1 up to 100)
+        provider_ids = [r["provider_id"] for r in rows]
+        self.assertEqual(provider_ids, list(range(1, 101)))
+        
+        # Verify specific assessment results for all leads
+        for row in rows:
+            self.assertEqual(row["expected_net_cents"], 5000)
+            self.assertTrue(row["eligible_for_review"])
+            self.assertFalse(row["executable"])
+            self.assertIsNone(row["actual_profit_cents"])
+            self.assertEqual(row["reward_status"], "advertised_unverified")
+            self.assertEqual(row["status"], "unverified_assessment")
+
+    def test_rank_opportunities_101_leads_raises_value_error(self):
+        # Generate 101 unique otherwise-valid leads
+        leads = [lead("AUD 100", ident) for ident in range(1, 102)]
+        
+        # Expect ValueError due to batch size limit (len(leads)>100)
+        with self.assertRaises(ValueError):
+            rank_opportunities(leads)
+
+    def test_rank_opportunities_empty_batch(self):
+        # Test empty batch
+        leads = []
+        rows = rank_opportunities(leads)
+        # Expect empty list
+        self.assertEqual(rows, [])
+
+if __name__ == '__main__':
+    unittest.main()

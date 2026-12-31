@@ -1,0 +1,54 @@
+import unittest
+from aurex.prompt_template import clean, evidence_data, PromptRejected
+import json
+
+class PromptCandidateTests(unittest.TestCase):
+    def test_clean_acceptance(self):
+        # 80000 repetitions of U+00E9 ('é'). UTF-8 byte length is 2 per char.
+        # 80000 * 2 = 160000 bytes.
+        valid_input = 'é' * 80000
+        self.assertEqual(clean(valid_input), valid_input)
+
+    def test_clean_rejection_one_more(self):
+        # 80001 repetitions = 160002 bytes
+        invalid_input = 'é' * 80001
+        with self.assertRaises(PromptRejected):
+            clean(invalid_input)
+
+    def test_clean_rejection_zws(self):
+        # U+200B (Zero Width Space)
+        invalid_input = 'é\u200bé'
+        with self.assertRaises(PromptRejected):
+            clean(invalid_input)
+
+    def test_clean_allows_tab_newline(self):
+        # Check that tabs and newlines are allowed (and not rejected by control character check)
+        valid_input = 'é\n\té'
+        self.assertEqual(clean(valid_input), valid_input)
+
+    def test_evidence_data_acceptance(self):
+        # 30000 repetitions of U+00E9 ('é'). UTF-8 byte length is 2 per char.
+        # 30000 * 2 = 60000 bytes.
+        valid_data = 'é' * 30000
+        
+        # Test acceptance and round-trip validation
+        encoded = evidence_data(valid_data)
+        
+        # Check byte length constraint (using input byte length as requested)
+        self.assertEqual(len(valid_data.encode("utf-8")), 60000)
+        
+        # Check round-trip with json.loads
+        try:
+            decoded = json.loads(encoded)
+            self.assertEqual(decoded, valid_data)
+        except json.JSONDecodeError:
+            self.fail("evidence_data output failed json round-trip")
+
+    def test_evidence_data_rejection_one_more(self):
+        # 30001 repetitions = 60002 bytes
+        invalid_data = 'é' * 30001
+        with self.assertRaises(PromptRejected):
+            evidence_data(invalid_data)
+
+if __name__ == '__main__':
+    unittest.main()

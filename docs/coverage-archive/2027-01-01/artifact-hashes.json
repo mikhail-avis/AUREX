@@ -1,0 +1,87 @@
+[
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_assessment_candidate.py.txt",
+    "sha256": "7EECB7A70455A6863D97E90E87ABAFB15F114FF67243B1EC3F5ED54190E6E001",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_gpu_candidate.py.txt",
+    "sha256": "B4224B367738B7C94A7AF225FAB94030D9B364A5578CBBE34CDFA273BC450228",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_issue_candidate.py.txt",
+    "sha256": "7492F17BE9B07702030CF0B27551A85F4CBB913968000974CBBA165CD716DE5C",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_job_diagnostics_reviewed.py.txt",
+    "sha256": "FE23B486F43B12E997F60E673C7CA386D0651AACEF3F3C136A3C2E181CDFA2E8",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_omega_candidate.py.txt",
+    "sha256": "13B0061520285C5B2D2FB69CCEC5315A4F69AD228B25BEB49E49BE2ADD690F44",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_prompt_reviewed.py.txt",
+    "sha256": "57BDE7A1BDAF42191D29D96864A05B6CE3C7D7057C05579777840521121ED000",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_unicode_boundary_candidate.py.txt",
+    "sha256": "1D320D2DFEB3B04DA9CFD2C5EDECCB3F157244AEB9BC27CDB770851F652C3D4D",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_venture_age_candidate.py.txt",
+    "sha256": "1BABB13A842524A980FB4190D7EADBC9247EA08CA03EBD3D38BF822B262CD90E",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_stage_built_size_candidate.py.txt",
+    "sha256": "76151D04C0511010F6922463E713371A7CA4157745B6F08CF0A7C1EFA0482DCB",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/nemotron/original-reviewed/test_broker_accounting_candidate.py.txt",
+    "sha256": "9891E92EC33E603D969624668BA1D0E42EF2D3540683788E3F2602E6C2C3BD6C",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/reviewer/omega.patch",
+    "sha256": "F27329C886D96C7AFD0B63086623C02A9BC08BF992B85128B4A3B71166E82A44",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/reviewer/prompt.patch",
+    "sha256": "B1CB69CEE9048CBE8BFBAD344BD6D93BDEE6A9F75E6977F34E05A53A7D5A09EB",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/reviewer/assessment.patch",
+    "sha256": "81FE3CB235A97908FF770BD6A80015CC1CC84C6AB1E5ABB7AF9231A7443C35F3",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/reviewer/pid.patch",
+    "sha256": "4282495E54C0C758F63B03E2AF4BB278ACA11640A1565CE4E8655BD3BBFA85D7",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/reviewer/broker.patch",
+    "sha256": "3E4D6860FB21CBA53110D0A10ED19977EB006F47F6A131DC274D5F19FE3AA4BD",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/native-valuer/native_valuer.py.txt",
+    "sha256": "A570D88AD509B70605A6A5ADCB2A940CE15C436B0D5E6AF976D66028DCE280CB",
+    "provenance": "byte-for-byte local original"
+  },
+  {
+    "path": "docs/coverage-archive/2027-01-01/native-valuer/test_native_valuer.py.txt",
+    "sha256": "6556DEDA9C3B3B46BDDAC791A5D4D4C83477E8CC792C3B7A755C5EAF4ED42FBC",
+    "provenance": "byte-for-byte local original"
+  }
+]
