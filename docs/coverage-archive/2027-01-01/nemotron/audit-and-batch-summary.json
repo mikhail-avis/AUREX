@@ -1,0 +1,378 @@
+[
+  {
+    "file": "000124-readonly-audit.json",
+    "sha256": "91B54166D9E72DB9E1DF52C9C01467069B7DE385D539A86932DBB93C21CE56D2",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "nexus_monitor",
+        "job": null,
+        "status": "verified read-only coverage gap; no patch; no test file",
+        "result": "Correct missing direct event digest check; valid full synthetic task accepted; bad outer digest 0*64 denied Inconsistent Nexus event. Model valid-control explanation was incomplete, reviewer supplied complete valid synthetic task.",
+        "finding": null,
+        "probe": "Python -I -B stdin: actual nexus_monitor._previous(fake saver) with complete task, correct _sha(_encode(task)) then 0*64; stdout accepted True / Denied Inconsistent Nexus event. Exit 0.",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "venture_primary",
+        "job": null,
+        "status": "verified read-only coverage gap; no patch; no test file",
+        "result": "Correct missing exact max age inclusion; existing stale test covers one second too old, not exact edge.",
+        "finding": null,
+        "probe": "Python -I -B stdin: _rank(TASK,[candidate(1,50,observed_at=NOW-age)],NOW), actual test_venture_primary helper. age 86400 ranked [(-2500,1,42cccb3924143a78dee1ea2e8e5fb0b809bd06f412f3fd87c35c03fac4a9c4e2)]; age 86401 ranked []; exit 0.",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "003043-readonly-audit.json",
+    "sha256": "CE37DABB76C9871154DD0D5430799A42164E5E3057C8CE3ABFADC3A98F0D36B3",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "controller",
+        "job": null,
+        "status": "verified guided coverage gap; incomplete model example; reviewer supplied concrete fixture",
+        "result": "Guided coverage confirmation: model correctly distinguishes raw length from NFKC expansion but gives abstract C rather than exact Unicode despite request. Reviewer supplied exact U+FB00 (ff ligature) + 238 or 239 x. 239 raw -> 240 normalized accepted; 240 raw -> 241 normalized ValueError Invalid hypothesis text. Existing strict-input test only ordinary overlength. Additional U+FB03 repetitions 80 vs 81 similarly accepted/denied. No fix needed.",
+        "finding": null,
+        "probe": "C:\\AI\\AUREX\\.venv\\Scripts\\python.exe -I -B -; text('\\ufb00'+'x'*n,240) n=238/239, plus text('\\ufb03'*n,240) n=80/81. Observed exact outputs as above; exit 0.",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "capabilities",
+        "job": null,
+        "status": "verified guided coverage gap",
+        "result": "Correct guided direct statement() deadline boundary not tested by deployment window test. Pure synthetic item verified_at=1000 deadline=1100; issued 999 denied, 1000 accepted, 1099 accepted, 1100 denied Unverified or stale request. No signature, actual publication, machine registry, or deployment. No fix needed.",
+        "finding": null,
+        "probe": "C:\\AI\\AUREX\\.venv\\Scripts\\python.exe -I -B -; statement synthetic verified item, issued=999,1000,1099,1100; output above; exit 0.",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "005951-readonly-audit.json",
+    "sha256": "140D1C4B640F143636D98DF045ED862B9F01AF0AE6361B09D00B43E63C135768",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "specialist_profiles",
+        "job": null,
+        "status": "read-only review rejected as low-value/redundant",
+        "result": "True literal mission string is not asserted, but freezing mutation is already exercised by test_eight_fixed_profiles_no_grants. No meaningful new guard or behavior demonstrated; literal text assertion would be brittle/redundant. No new test.",
+        "finding": null,
+        "probe": "NOT RUN: reviewer inspected frozen source/test contract; no useful candidate to execute",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "venture_loop",
+        "job": null,
+        "status": "read-only review rejected as out-of-scope/incomplete",
+        "result": "Ignored explicit small run() scope, switched to operational_step and _wake. _wake does exist but must also respect provider next_at and deadline-MIN_REMAINING, omitted in proposed exact output. test_operational_wake already exercises provider cooldown and expiry. Copilot is handling related deadline/cooldown boundaries today. No new test or confirmed gap.",
+        "finding": null,
+        "probe": "NOT RUN: reviewer inspected frozen source/test contract; no useful candidate to execute",
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": 0,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "013056-candidate-batch.json",
+    "sha256": "52ED2004D1AD259CB4E8F97B8A971D667DF972704CF92FB67E2E7FA709F6ACF2",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "controller Unicode normalization",
+        "job": null,
+        "status": "accepted for review only",
+        "result": "2/2 passed after model correction chr(0xFB00), reviewer supplied exact corrected expression; no reviewer edits. Real normalized-string boundary confirmed.",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": "test_unicode_boundary_candidate.py",
+        "candidate_sha256": "1D320D2DFEB3B04DA9CFD2C5EDECCB3F157244AEB9BC27CDB770851F652C3D4D",
+        "tests": null,
+        "new_tests": 2,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "Venture exact age boundary",
+        "job": null,
+        "status": "accepted for review only",
+        "result": "2/2 first pass using _rank and actual frozen candidate helper; exact 86400 age accepted, 86401 excluded. Negative condition already exercised via broader existing test, included as paired control.",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": "test_venture_age_candidate.py",
+        "candidate_sha256": "1BABB13A842524A980FB4190D7EADBC9247EA08CA03EBD3D38BF822B262CD90E",
+        "tests": null,
+        "new_tests": 2,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "0201-noon-candidate-batch.json",
+    "sha256": "57FC80E3032A5BE90882DBE72768128DC6DC2D80F6D1847DC458C53DFEBE7B77",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "capabilities.statement",
+        "job": null,
+        "status": null,
+        "result": "rejected",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": "Incorrect acceptance asserted issued=deadline=1099, omitted exact accepted and denied cases, attempted terminal.exec denied by reduced trust; no command ran.",
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": "NOT RUN",
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "venture_feasibility.evaluate",
+        "job": null,
+        "status": null,
+        "result": "rejected",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": "Invented check() API and callable OBS, attribute assignments on dictionary; not valid real application test.",
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": "NOT RUN",
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "022939-readonly-audit.json",
+    "sha256": "1C6AB49D0B729C12839FCF7C1AA86EE81AC84091592928DD4606D77E9F376951",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "venture_selection.submit_next",
+        "job": null,
+        "status": null,
+        "result": "verified guided gap, reviewer correction",
+        "finding": null,
+        "probe": null,
+        "reviewer": "Actual submit_next on disposable Store/Experiments with mocked assessments [(8,500),(7,None),(3,500),(9,900)] returned [9,3,8,7], no execution, stable active ID, exhausted no_candidate. First combined diagnostic had Registry.list API error after built check; corrected Registry.ranked actual API run exit 0. No candidate files.",
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": "stage_evidence._validate built",
+        "job": null,
+        "status": null,
+        "result": "verified guided gap, reviewer clarification",
+        "finding": null,
+        "probe": null,
+        "reviewer": "Actual _validate with synthetic b\"x\" returned None for integer 1, core.Denied Missing, stale or inconsistent engineering evidence for True,2,\"1\". No signing, registry, scanner or native calls. Combined diagnostic subsequently failed unrelated Registry.list; all built cases executed and asserted before that. No candidate files.",
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "0300-candidate-batch.json",
+    "sha256": "F70CD7B133E559A5A2F159A8C5F63C529A8C26EE9490DF363A7AD0DABF9D815E",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "stage_evidence._validate built",
+        "job": null,
+        "status": null,
+        "result": "accepted-for-review",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": 2
+      },
+      {
+        "area": "venture_selection.submit_next",
+        "job": null,
+        "status": null,
+        "result": "rejected",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": 0
+      }
+    ]
+  },
+  {
+    "file": "0400-broker-audit.json",
+    "sha256": "7BD7F74D814D68A7281B0B3E3B68B28037625CB37CE694750C40FB5B0C5040AD",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "Broker._after generation jump and excessive output",
+        "job": null,
+        "status": null,
+        "result": "verified guided gap with reviewer fixture/status correction",
+        "finding": null,
+        "probe": null,
+        "reviewer": "Actual pinned Broker, OwnerFixture, BackendFixture, Journal and Request with temp SQLite, mock generate and fixture perf. Control counter +1/output2 -> completed ready; +2/output2 and +1/output17 with reserve16 -> quarantined, journal quarantined, one generation call, no text or token result, next request refused. Reviewer stdin via C:\\AI\\AUREX\\.venv\\Scripts\\python.exe -I -B -, exit0. No new test file or native inference; frozen inputs unchanged.",
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": null,
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "0430-broker-candidate.json",
+    "sha256": "4F48BFBAC32B6E83702F6F34112B5036941D4A8377F2F5C3993AF2A91B8AEED9",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": "Broker generation delta and output reserve regressions",
+        "job": null,
+        "status": null,
+        "result": "accepted for review after independent reviewer test",
+        "finding": null,
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": null,
+        "candidate": null,
+        "candidate_sha256": "9891E92EC33E603D969624668BA1D0E42EF2D3540683788E3F2602E6C2C3BD6C",
+        "tests": null,
+        "new_tests": null,
+        "passed": 2,
+        "tests_pass": null
+      }
+    ]
+  },
+  {
+    "file": "232933-readonly-audit.json",
+    "sha256": "C8FBEA7496889500D84086633CD684B63C4DA0BC8A2C59637E315C8DCD71A756",
+    "baseline": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "jobs": [
+      {
+        "area": null,
+        "job": "Venture feasibility reward boundary review",
+        "status": null,
+        "result": null,
+        "finding": "OBS advertised_aud_cents 1 vs 0 tests missing; actual guard 0 < reward <= 100000000. Reviewer independently recomputed receipt to isolate reward guard; 1 returned unverified_scenario False None; 0 raised ValueError Invalid advertised reward. No new test file; count as one verified review finding, not a passing new test.",
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": "accepted_finding",
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": "Two independent pure reviewer probes PASS (not new regression tests)",
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      },
+      {
+        "area": null,
+        "job": "Nexus acceptance checklist coverage review",
+        "status": null,
+        "result": null,
+        "finding": "Correctly reported existing ignore_malformed case with exact arguments and output [b]. Reviewer probe confirmed. No novel gap or patch; no global claim of completeness.",
+        "probe": null,
+        "reviewer": null,
+        "reason": null,
+        "disposition": "covered_no_new_finding",
+        "candidate": null,
+        "candidate_sha256": null,
+        "tests": "One reviewer probe matches existing test; not new test",
+        "new_tests": null,
+        "passed": null,
+        "tests_pass": null
+      }
+    ]
+  }
+]

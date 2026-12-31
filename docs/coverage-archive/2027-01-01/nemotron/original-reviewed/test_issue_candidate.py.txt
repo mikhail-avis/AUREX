@@ -1,0 +1,42 @@
+import unittest
+import json
+import gzip
+import httpx
+from aurex import core
+from aurex import targeted_research as research
+from aurex.targeted_issue_source import collect, MAX_BYTES
+
+# Reuse fixtures from existing tests
+ISSUE = dict(id=101, number=42, html_url="https://github.com/example/work/issues/42",
+             state="open", title="Example AUD 50", labels=[{"name": "bounty"}])
+TARGET = research.prepare("a"*32, core.parse_leads({"incomplete_results": False, "items": [ISSUE]})[0])
+
+class IssueSourceCandidateTests(unittest.TestCase):
+    def request(self, *args, **kwargs):
+        def reply(request):
+            self.sent.append(request)
+            return httpx.Response(*args, stream=httpx.ByteStream(kwargs.pop("content", b"")), **kwargs)
+        self.sent = []
+        return httpx.MockTransport(reply)
+
+    def test_404_not_found_is_refused(self):
+        # Missing case: Test a non-200, non-429, non-302 status code (e.g., 404)
+        # This should trigger core.SourceError("Targeted issue response refused")
+        with self.assertRaisesRegex(core.SourceError, "Targeted issue response refused"):
+            collect(TARGET, transport=self.request(404, content=b"Not Found"))
+        self.assertEqual(len(self.sent), 1)
+
+    def test_200_gzipped_is_refused(self):
+        # Test 200 response with gzip encoding
+        compressed_body = gzip.compress(json.dumps(ISSUE).encode())
+        
+        # Use the existing request helper with gzipped content and encoding header
+        transport = self.request(200, content=compressed_body, headers={"Content-Encoding": "gzip"})
+        
+        # Assert rejection as required
+        with self.assertRaisesRegex(core.SourceError, "Targeted issue response refused"):
+            collect(TARGET, transport=transport)
+        self.assertEqual(len(self.sent), 1)
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,90 @@
+import unittest
+from aurex.stability_metrics import gpu_rows, INSTANCE
+import math
+
+class TestGpuCandidate(unittest.TestCase):
+    def setUp(self):
+        self.pid = 123
+        self.luid = "luid_0x00000000_0x0000aabb_phys_0"
+        self.mem_key = f"pid_{self.pid}_{self.luid}"
+        self.eng_key = f"pid_{self.pid}_{self.luid}_eng_0_engtype_Compute"
+        
+        # Valid setup
+        self.memory = {self.mem_key: 1000}
+        self.engines = {self.eng_key: 100.0}
+        self.adapters = {self.luid: 2000}
+        
+        # Expected result for valid input
+        self.expected_result = {
+            "owned_dedicated_bytes": 1000,
+            "adapter_dedicated_bytes": 2000,
+            "busiest_owned_engine_pct": 100.0,
+            "adapters": ["luid_0x00000000_0x0000aabb_phys_0"]
+        }
+
+    def test_valid_utilization(self):
+        result = gpu_rows(self.memory, self.engines, self.adapters, self.pid)
+        self.assertEqual(result, self.expected_result)
+
+    def test_invalid_utilizations_raise_runtime_error(self):
+        # 1. Utilization > 100.0
+        invalid_eng_high = {self.eng_key: 100.0001}
+        with self.assertRaisesRegex(RuntimeError, "GPU engine percentage out of range"):
+            gpu_rows(self.memory, invalid_eng_high, self.adapters, self.pid)
+
+        # 2. Negative value
+        invalid_mem_neg = {self.mem_key: -1000}
+        with self.assertRaisesRegex(RuntimeError, "Invalid GPU counter value"):
+            gpu_rows(invalid_mem_neg, self.engines, self.adapters, self.pid)
+
+        # 3. Infinity value
+        invalid_mem_inf = {self.mem_key: float('inf')}
+        with self.assertRaisesRegex(RuntimeError, "Invalid GPU counter value"):
+            gpu_rows(invalid_mem_inf, self.engines, self.adapters, self.pid)
+
+        # 4. Bool counter
+        invalid_eng_bool = {self.eng_key: True}
+        with self.assertRaisesRegex(RuntimeError, "Invalid GPU counter value"):
+            gpu_rows(self.memory, invalid_eng_bool, self.adapters, self.pid)
+
+    def test_mismatched_adapter_luid(self):
+        # Second adapter LUID not in memory keys
+        mismatched_adapters = {
+            self.luid: 2000,
+            "luid_0x11111111_0x22223333_phys_1": 500
+        }
+        # The engine key requires the LUID to be in memory keys, but the second LUID is not in memory keys.
+        # Note: The check in gpu_rows is: if not {INSTANCE.fullmatch(k)[2].lower() for k in eng} <= set(mem):
+        # Since eng only uses self.luid, this test case needs to ensure the second LUID is not referenced by the engine key.
+        # The requirement is: "Add a mismatched engine adapter case using a second adapter LUID not in memory and check the specific mismatch error."
+        # We test if the set of LUIDs derived from engines is not a subset of LUIDs derived from memory.
+        
+        # Let's ensure the engine key uses the LUID, but memory only contains the primary LUID.
+        # We add the second LUID to adapters, but NOT to memory.
+        
+        # The engine key is derived from self.luid. The memory key is derived from self.luid.
+        # If we introduce a second LUID in adapters, but don't include it in memory, the current check doesn't catch it.
+        # The check is: if not {LUID_from_eng} <= {LUID_from_mem}.
+        
+        # To trigger the mismatch error, we must modify the engine key/memory key relationship.
+        # Let's assume a hypothetical second engine key referencing the second LUID exists, but only the first LUID is in memory.
+        
+        # Since we are restricted to synthetic fixtures and using the established keys (pid_123_luid_0x00000000_0x0000aabb_phys_0), 
+        # we must simulate a scenario where the engine key implies a LUID not present in memory.
+        
+        # Let's define a second LUID and a corresponding engine key, but only put the primary LUID in memory.
+        second_luid = "luid_0x11111111_0x22223333_phys_1"
+        second_eng_key = f"pid_{self.pid}_{second_luid}_eng_1_engtype_Compute"
+        
+        # Memory only contains primary LUID
+        mem_only_primary = {self.mem_key: 1000}
+        # Engines include the secondary LUID
+        eng_mismatch = {self.eng_key: 10.0, second_eng_key: 5.0}
+        # Adapters include both
+        adapter_mismatch = {self.luid: 2000, second_luid: 500}
+
+        with self.assertRaisesRegex(RuntimeError, "GPU engine and memory adapter mismatch"):
+            gpu_rows(mem_only_primary, eng_mismatch, adapter_mismatch, self.pid)
+
+if __name__ == '__main__':
+    unittest.main()

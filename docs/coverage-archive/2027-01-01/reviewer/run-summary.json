@@ -1,0 +1,274 @@
+[
+  {
+    "name": "aurex-omega-2zftll7b",
+    "base": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "scope": "tests/test_omega_contract.py +25 only",
+    "candidate": "13b0061520285c5b2d2fb69ccec5315a4f69ad228b25beb49e49be2add690f44",
+    "not_run": null,
+    "runs": [
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 3 tests in 0.000s",
+          "OK"
+        ]
+      },
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 9 tests in 0.002s",
+          "OK"
+        ]
+      },
+      {
+        "case": "ceiling",
+        "exit_code": 1,
+        "summary": [
+          "ERROR: test_response_at_output_ceiling (test_omega_contract.OmegaContractTests.test_response_at_output_ceiling)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (errors=1)"
+        ]
+      },
+      {
+        "case": "zero",
+        "exit_code": 1,
+        "summary": [
+          "ERROR: test_response_with_zero_tokens (test_omega_contract.OmegaContractTests.test_response_with_zero_tokens)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (errors=1)"
+        ]
+      },
+      {
+        "case": "neg_in",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_reject_negative_or_boolean_token_counts (test_omega_contract.OmegaContractTests.test_reject_negative_or_boolean_token_counts) (inputs=-1, outputs=5)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "neg_out",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_reject_negative_or_boolean_token_counts (test_omega_contract.OmegaContractTests.test_reject_negative_or_boolean_token_counts) (inputs=10, outputs=-1)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "bool_in",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_reject_negative_or_boolean_token_counts (test_omega_contract.OmegaContractTests.test_reject_negative_or_boolean_token_counts) (inputs=True, outputs=5)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "bool_out",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_reject_negative_or_boolean_token_counts (test_omega_contract.OmegaContractTests.test_reject_negative_or_boolean_token_counts) (inputs=10, outputs=False)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (failures=1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "aurex-prompt-x0ra9vuc",
+    "base": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "scope": "tests/test_prompt_template.py only",
+    "candidate": "57bde7a1bdaf42191d29d96864a05b6ce3c7d7057c05579777840521121ed000",
+    "not_run": null,
+    "runs": [
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 6 tests in 0.013s",
+          "OK"
+        ]
+      },
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 16 tests in 0.238s",
+          "OK"
+        ]
+      },
+      {
+        "case": "clean",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_clean_rejects_over_utf8_limit (test_prompt_template.PromptTemplateTests.test_clean_rejects_over_utf8_limit) (suffix='x')",
+          "FAIL: test_clean_rejects_over_utf8_limit (test_prompt_template.PromptTemplateTests.test_clean_rejects_over_utf8_limit) (suffix='?')",
+          "Ran 6 tests in 0.028s",
+          "FAILED (failures=2)"
+        ]
+      },
+      {
+        "case": "evidence",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_evidence_data_rejects_over_utf8_limit (test_prompt_template.PromptTemplateTests.test_evidence_data_rejects_over_utf8_limit) (suffix='x')",
+          "FAIL: test_evidence_data_rejects_over_utf8_limit (test_prompt_template.PromptTemplateTests.test_evidence_data_rejects_over_utf8_limit) (suffix='?')",
+          "Ran 6 tests in 0.012s",
+          "FAILED (failures=2)"
+        ]
+      },
+      {
+        "case": "format",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_clean_rejects_zero_width_space (test_prompt_template.PromptTemplateTests.test_clean_rejects_zero_width_space)",
+          "Ran 6 tests in 0.010s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "tab",
+        "exit_code": 1,
+        "summary": [
+          "ERROR: test_clean_preserves_internal_newline_and_tab (test_prompt_template.PromptTemplateTests.test_clean_preserves_internal_newline_and_tab)",
+          "Ran 6 tests in 0.012s",
+          "FAILED (errors=1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "aurex-rank-b91eolqb",
+    "base": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "scope": "tests/test_assessment.py +23 only",
+    "candidate": "7eecb7a70455a6863d97e90e87abafb15f114ff67243b1ec3f5ed54190e6e001",
+    "not_run": null,
+    "runs": [
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 3 tests in 0.007s",
+          "OK"
+        ]
+      },
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 9 tests in 0.109s",
+          "OK"
+        ]
+      },
+      {
+        "case": "limit",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_rank_rejects_101_distinct_leads (test_assessment.AssessmentTests.test_rank_rejects_101_distinct_leads)",
+          "Ran 3 tests in 0.007s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "tie",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_rank_100_tied_leads_by_provider_id (test_assessment.AssessmentTests.test_rank_100_tied_leads_by_provider_id)",
+          "Ran 3 tests in 0.007s",
+          "FAILED (failures=1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "aurex-pid-0jzxf68j",
+    "base": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "scope": "tests/test_job_diagnostics.py +19 only",
+    "candidate": "fe23b486f43b12e997f60e673c7ca386d0651aacef3f3c136a3c2e181cdfa2e8",
+    "not_run": "test_actual_empty_native_job_counts",
+    "runs": [
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 7 tests in 0.004s",
+          "OK"
+        ]
+      },
+      {
+        "case": "complete",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_full_pid_list_includes_uint32_max (test_job_diagnostics.JobDiagnosticTests.test_full_pid_list_includes_uint32_max)",
+          "Ran 3 tests in 0.002s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "assigned",
+        "exit_code": 1,
+        "summary": [
+          "ERROR: test_full_pid_list_with_more_assigned_is_incomplete (test_job_diagnostics.JobDiagnosticTests.test_full_pid_list_with_more_assigned_is_incomplete)",
+          "Ran 3 tests in 0.001s",
+          "FAILED (errors=1)"
+        ]
+      },
+      {
+        "case": "uint32",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_pid_above_uint32_rejected (test_job_diagnostics.JobDiagnosticTests.test_pid_above_uint32_rejected)",
+          "Ran 3 tests in 0.002s",
+          "FAILED (failures=1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "aurex-broker-v11-9dbg5ahv",
+    "base": "f46713096b2f99c1cc1a0dc89e5696e3994e66b2",
+    "scope": "tests/test_inference_broker.py only, +23 lines",
+    "candidate": "9891e92ec33e603d969624668ba1d0e42ef2d3540683788e3f2602e6c2c3bd6c",
+    "not_run": null,
+    "runs": [
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 2 tests in 0.079s",
+          "OK"
+        ]
+      },
+      {
+        "case": "review",
+        "exit_code": 0,
+        "summary": [
+          "Ran 15 tests in 19.011s",
+          "OK"
+        ]
+      },
+      {
+        "case": "jump",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_generation_counter_jump_by_two_quarantines (test_inference_broker.BrokerTests.test_generation_counter_jump_by_two_quarantines)",
+          "Ran 2 tests in 0.071s",
+          "FAILED (failures=1)"
+        ]
+      },
+      {
+        "case": "reserve",
+        "exit_code": 1,
+        "summary": [
+          "FAIL: test_output_one_over_reserve_quarantines (test_inference_broker.BrokerTests.test_output_one_over_reserve_quarantines)",
+          "Ran 2 tests in 0.073s",
+          "FAILED (failures=1)"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,29 @@
+import unittest
+from aurex.venture_primary import _rank, MAX_AGE
+from test_venture_primary import TASK, NOW, candidate
+
+class AgeCandidateTests(unittest.TestCase):
+    def test_age_candidate_within_max_age(self):
+        # Candidate observed within MAX_AGE
+        candidate_in_range = candidate(1, 50, observed_at=NOW - MAX_AGE)
+        
+        # Run _rank
+        ranked = _rank(TASK, [candidate_in_range], NOW)
+        
+        # Assert exactly one ranked tuple, provider ID 1, and negative expected net cents/hour -2500
+        self.assertEqual(len(ranked), 1)
+        self.assertEqual(ranked[0][0], -2500)
+        self.assertEqual(ranked[0][1], 1)
+
+    def test_age_candidate_outside_max_age(self):
+        # Candidate observed outside MAX_AGE
+        candidate_out_of_range = candidate(1, 50, observed_at=NOW - MAX_AGE - 1)
+        
+        # Run _rank
+        ranked = _rank(TASK, [candidate_out_of_range], NOW)
+        
+        # Assert []
+        self.assertEqual(ranked, [])
+
+if __name__ == '__main__':
+    unittest.main()
